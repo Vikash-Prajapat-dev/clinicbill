@@ -14,6 +14,7 @@ type Summary = { created: number; updated: number; unchanged: number };
 /** Choosing a file only previews it. Nothing changes until "Import now". */
 export function CsvImport({ onClose }: { onClose: () => void }) {
   const t = useTranslations("rateList");
+  const problems = useTranslations("csv");
   const common = useTranslations("common");
   const router = useRouter();
   const errorText = useErrorText();
@@ -62,7 +63,12 @@ export function CsvImport({ onClose }: { onClose: () => void }) {
             <p>{errorText(failure)}</p>
             <ul className="list-disc pl-5">
               {rowErrors.map((row) => (
-                <li key={row.line}>{t("line", row)}</li>
+                <li key={row.line}>
+                  {t("line", {
+                    line: row.line,
+                    message: row.problems.map((problem) => problems(problem, { detail: row.detail ?? "" })).join("; "),
+                  })}
+                </li>
               ))}
             </ul>
           </div>

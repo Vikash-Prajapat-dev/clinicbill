@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { LanguageToggle } from "@/components/language-toggle";
+import { InstallButton } from "@/components/pwa";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/auth";
 import { requirePageUser } from "@/lib/auth/page-guard";
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
             <span className="text-muted-foreground">
               {user.name} ({roles(user.role)})
             </span>
+            <InstallButton />
             <LanguageToggle />
             <form action={logout}>
               <Button type="submit" variant="outline" size="sm">

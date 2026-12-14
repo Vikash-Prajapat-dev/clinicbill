@@ -129,3 +129,24 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 ## Known issues
 - A React hydration warning (#418) appears now and then in the production build, seen on the running-bill and Bills pages in automated loads (roughly one load in fifty). The pages worked each time. It is not specific to IPD; the cause is not yet known.
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.
+
+## Phase 6
+
+### Landing page
+- "Try the live demo" goes to the sign-in page, which on the demo has one-click buttons for each role. On a real install the same button leads to a normal sign-in.
+- The repository address (`src/lib/site.ts`) is assumed from the git user name, and the contact address is a placeholder. The `ADMIN_GUIDE.md` link works once Phase 7 adds the file.
+
+### Demo mode
+- Visitors share the logins, so users, passwords and hospital settings are locked, there is no sign-in lockout, and no IP address is stored. Visitors can still add patients, bills and rates until the nightly reset.
+- The reset empties every table and seeds again. It runs only with `DEMO_MODE=true` and only when every hospital in the database is the demo hospital (or the database has no hospital and no users). It is protected by `CRON_SECRET`, not by a role, because Vercel's scheduler has no account.
+- The app sends no SMS or email at all, so there is nothing to block.
+
+### Hindi
+- Names, service names and other data appear as typed. The printed rate board stays bilingual in both languages.
+- The details column of the audit log shows the stored record with its technical field names.
+- The Hindi text has not been reviewed by a native reader.
+
+### Install as an app
+- The service worker stores only a "cannot reach the server" page. No screens or patient data are cached on the device.
+- The app manifest (name, description) is in English only.
+- HTTPS is an optional Docker Compose profile using Caddy's own certificate authority; a clinic on one PC does not need it.

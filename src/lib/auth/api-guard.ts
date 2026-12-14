@@ -1,3 +1,4 @@
+import { isDemo } from "@/lib/demo";
 import { ApiError, errorResponse } from "@/lib/http";
 import { getCurrentUser, type CurrentUser } from "./current-user";
 import { can, type Permission } from "./permissions";
@@ -13,6 +14,11 @@ function assertSameOrigin(request: Request): void {
   if (!URL.canParse(origin) || new URL(origin).host !== host) {
     throw new ApiError(403, "FORBIDDEN", "Cross-site request refused");
   }
+}
+
+/** Everyone shares the demo logins, so one visitor must not be able to lock the rest out. */
+export function assertNotDemo(): void {
+  if (isDemo()) throw new ApiError(403, "DEMO_LOCKED", "This cannot be changed on the demo");
 }
 
 /** `withRole` for routes under `[id]`. */

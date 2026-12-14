@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 export type ApiFailure = { code: string; message: string; details?: unknown };
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
@@ -24,8 +24,10 @@ export async function callApi<T>(url: string, method: Method, body?: unknown): P
 /** Translated text for a failure, with the field detail for validation errors. */
 export function useErrorText() {
   const t = useTranslations("errors");
+  const locale = useLocale();
   return (error: ApiFailure) => {
     const text = t.has(error.code) ? t(error.code) : error.message;
-    return error.code === "VALIDATION_ERROR" ? `${text} (${error.message})` : text;
+    // The field detail comes from the server in English, so it is shown only to English readers.
+    return error.code === "VALIDATION_ERROR" && locale === "en" ? `${text} (${error.message})` : text;
   };
 }

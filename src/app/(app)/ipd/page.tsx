@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requirePageUser } from "@/lib/auth/page-guard";
@@ -10,7 +10,7 @@ const LIMIT = 100;
 
 export default async function AdmissionsPage({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const user = await requirePageUser("ipd:read");
-  const [{ show }, t, format] = await Promise.all([searchParams, getTranslations("ipd"), getFormatter()]);
+  const [{ show }, t, format, locale] = await Promise.all([searchParams, getTranslations("ipd"), getFormatter(), getLocale()]);
   const discharged = show === "discharged";
 
   const admissions = await db.admission.findMany({
@@ -60,7 +60,7 @@ export default async function AdmissionsPage({ searchParams }: { searchParams: P
                   </span>
                 </TableCell>
                 <TableCell>{a.bedLabel}</TableCell>
-                <TableCell>{a.wardType}</TableCell>
+                <TableCell>{(locale === "hi" && a.wardTypeHi) || a.wardType}</TableCell>
                 <TableCell>{when(a.admittedAt)}</TableCell>
                 {discharged && <TableCell>{a.dischargedAt && when(a.dischargedAt)}</TableCell>}
               </TableRow>

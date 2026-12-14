@@ -17,6 +17,7 @@ COPY prisma ./prisma
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build --chown=node:node /app/.next ./.next
 COPY next.config.mjs tsconfig.json ./
+COPY public ./public
 COPY messages ./messages
 COPY src/lib ./src/lib
 COPY src/i18n ./src/i18n

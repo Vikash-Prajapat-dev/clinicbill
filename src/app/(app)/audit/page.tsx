@@ -33,7 +33,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     db.auditLog.groupBy({ by: ["action"], orderBy: { action: "asc" } }),
   ]);
   const label = (code: string) => (t.has(`actions.${code}`) ? t(`actions.${code}`) : code);
-  const pageLink = (to_: number) => `/audit?${new URLSearchParams({ from, to, action, page: String(to_) })}`;
+  const record = (entity: string) => (t.has(`entities.${entity}`) ? t(`entities.${entity}`) : entity);
+  const pageLink =(to_: number) => `/audit?${new URLSearchParams({ from, to, action, page: String(to_) })}`;
 
   return (
     <div className="space-y-4">
@@ -76,10 +77,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 <TableCell>
                   {PAGES_FOR[row.entity] ? (
                     <Link href={`${PAGES_FOR[row.entity]}/${row.entityId}`} className="text-primary underline underline-offset-4">
-                      {row.entity}
+                      {record(row.entity)}
                     </Link>
                   ) : (
-                    row.entity
+                    record(row.entity)
                   )}
                 </TableCell>
                 <TableCell className="max-w-xs font-mono text-xs break-all whitespace-normal">

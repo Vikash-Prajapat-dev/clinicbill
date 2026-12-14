@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit";
-import { withRole } from "@/lib/auth/api-guard";
+import { assertNotDemo, withRole } from "@/lib/auth/api-guard";
 import { db } from "@/lib/db";
 import { readJson } from "@/lib/http";
 import { hospitalSchema, readDiscountLimits } from "@/lib/validation/settings";
@@ -15,6 +15,7 @@ export const GET = withRole("settings:manage", async () => {
 });
 
 export const PATCH = withRole("settings:manage", async (request, user) => {
+  assertNotDemo();
   const { discountLimitPercent, gstin, logoUrl, ...fields } = await readJson(request, hospitalSchema);
 
   await db.$transaction(async (tx) => {

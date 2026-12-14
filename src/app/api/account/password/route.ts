@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit";
-import { withRole } from "@/lib/auth/api-guard";
+import { assertNotDemo, withRole } from "@/lib/auth/api-guard";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { loginLimiter } from "@/lib/auth/rate-limit";
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import { changePasswordSchema } from "@/lib/validation/user";
 
 /** Change your own password. This ends all your sessions, so you sign in again. */
 export const POST = withRole("account:password", async (request, user) => {
+  assertNotDemo();
   const { currentPassword, newPassword } = await readJson(request, changePasswordSchema);
 
   const key = `password:${user.id}`;

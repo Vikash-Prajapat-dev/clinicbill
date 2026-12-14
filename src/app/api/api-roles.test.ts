@@ -364,6 +364,23 @@ describe.each(CASES)("$method /api/$route", (testCase) => {
   });
 });
 
+describe("demo mode keeps the shared logins working", () => {
+  const locked = ["users", "settings", "account/password"];
+  const changes = CASES.filter((c) => c.method !== "GET" && locked.includes(c.route));
+
+  it("covers all four changes", () => expect(changes).toHaveLength(4));
+
+  it.each(changes)("refuses $method /api/$route, even to an admin", async (testCase) => {
+    vi.stubEnv("DEMO_MODE", "true");
+    signedInAs("ADMIN");
+    const response = await call(testCase);
+    vi.unstubAllEnvs();
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ error: { code: "DEMO_LOCKED" } });
+    expectNoWrites();
+  });
+});
+
 describe("admin safety", () => {
   it.each([{ role: "CLERK" }, { active: false }, { password: "Password-9" }])(
     "an admin cannot change their own %o",
@@ -393,8 +410,9 @@ it("covers every API route and method, so a new one cannot be forgotten", () => 
         (match) => `${match[1]} ${route}`,
       );
     })
-    // Health and sign-in are deliberately public.
-    .filter((entry) => !entry.endsWith(" health") && !entry.endsWith(" auth/[...nextauth]"));
+    // Health and sign-in are deliberately public. The demo reset is called by a scheduler with a
+    // secret, not by a user: see lib/demo.test.ts.
+    .filter((entry) => !/ (health|demo\/reset|auth\/\[\.\.\.nextauth\])$/.test(entry));
 
   expect(found.sort()).toEqual(CASES.map((c) => `${c.method} ${c.route}`).sort());
 });

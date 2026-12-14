@@ -1,4 +1,6 @@
 /** Counts failed attempts in memory. Enough for one server process on one PC. */
+import { isDemo } from "../demo";
+
 export class AttemptLimiter {
   private readonly failures = new Map<string, number[]>();
 
@@ -33,3 +35,6 @@ export class AttemptLimiter {
 // Server actions and route handlers are bundled separately; share one instance.
 const globalForLimiter = globalThis as unknown as { loginLimiter?: AttemptLimiter };
 export const loginLimiter = (globalForLimiter.loginLimiter ??= new AttemptLimiter());
+
+// The demo passwords are public: a lockout would protect nothing and block every visitor.
+export const isSignInLocked = (phone: string) => !isDemo() && loginLimiter.isBlocked(phone);

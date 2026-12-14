@@ -1,8 +1,4 @@
 {
-  "home": {
-    "tagline": "Free, offline billing for small hospitals and clinics.",
-    "signIn": "Sign in"
-  },
   "nav": {
     "dashboard": "Home",
     "rateList": "Rate list",
@@ -17,7 +13,8 @@
     "dues": "Dues",
     "reports": "Reports",
     "dayClose": "Day close",
-    "audit": "Audit log"
+    "audit": "Audit log",
+    "install": "Install app"
   },
   "common": {
     "save": "Save",
@@ -152,7 +149,9 @@
     "INTERIM_NO_PAYMENT": "An interim bill takes no payment. Take an advance on the admission.",
     "NOTE_REQUIRED": "Say why the cash does not match.",
     "ALREADY_CLOSED": "That day is already closed.",
-    "EXPECTED_CHANGED": "Cash has moved since this page was opened. Check the new figure."
+    "EXPECTED_CHANGED": "Cash has moved since this page was opened. Check the new figure.",
+    "DEMO_LOCKED": "This cannot be changed on the demo.",
+    "NOT_DEMO_DATA": "This database does not hold demo data. Nothing was changed."
   },
   "patient": {
     "search": "Search by mobile number or UHID",
@@ -429,6 +428,131 @@
       "SETTINGS_UPDATE": "Settings changed",
       "USER_CREATE": "User added",
       "USER_UPDATE": "User changed"
+    },
+    "entities": {
+      "Admission": "Admission",
+      "Bill": "Bill",
+      "DayClose": "Day closing",
+      "Hospital": "Hospital settings",
+      "Patient": "Patient",
+      "Payment": "Payment",
+      "Report": "Report",
+      "Service": "Rate list",
+      "User": "User"
+    }
+  },
+  "meta": {
+    "title": "ClinicBill: free, offline billing for small hospitals",
+    "description": "Free, offline OPD and IPD billing for small hospitals and clinics: rate list, bills, advances, receipts and day-end closing."
+  },
+  "demo": {
+    "banner": "Demo with sample data, do not enter real patient details",
+    "signInAs": "Try it: sign in as"
+  },
+  "problem": {
+    "notFound": "Page not found",
+    "notFoundText": "The address may be wrong, or the record does not exist.",
+    "home": "Go to home",
+    "broke": "This page could not be shown",
+    "brokeText": "Nothing was lost. Try again; if it keeps happening, tell your administrator.",
+    "again": "Try again"
+  },
+  "csv": {
+    "NOT_UTF8": "The file is not UTF-8. Save it as “CSV UTF-8”.",
+    "MISSING_COLUMNS": "Missing columns: {detail}",
+    "NO_SERVICES": "The file has no services",
+    "TOO_MANY": "At most {detail} services per file",
+    "CATEGORY": "category must be 1 to 60 characters",
+    "NAME_EN": "name_en must be 1 to 120 characters",
+    "NAME_HI": "name_hi must be 1 to 120 characters",
+    "RATE": "rate must be an amount in rupees, such as 250 or 250.50",
+    "GST": "gst must be yes or no",
+    "ACTIVE": "active must be yes or no",
+    "COLUMNS": "wrong number of columns",
+    "DUPLICATE": "this service appears twice in the file"
+  },
+  "landing": {
+    "signIn": "Sign in",
+    "hero": {
+      "title": "Correct bills in under a minute.",
+      "sub": "Free, offline billing for small hospitals and clinics. OPD, IPD, advances and day-end closing.",
+      "demo": "Try the live demo",
+      "install": "Install free"
+    },
+    "receipt": {
+      "label": "Sample receipt",
+      "hospital": "Sanjeevani Demo Hospital",
+      "billNo": "Bill CB/2026-27/0001",
+      "consultation": "Consultation",
+      "cbc": "Complete blood count",
+      "ecg": "ECG",
+      "total": "Total"
+    },
+    "problem": {
+      "title": "The problem",
+      "paper": "Many small hospitals still bill on paper or in spreadsheets. Totals go wrong, duplicate receipts get lost, dues are forgotten and the day's cash is hard to match.",
+      "rates": "The Clinical Establishments Rules, 2012 require every clinical establishment to display its rates, in the local language and English.",
+      "ratesSource": "Source: Medical Dialogues",
+      "insurers": "Insurers are asked to decide cashless authorisation within one hour and discharge within three, so a clean, itemised bill has to be ready fast.",
+      "insurersSource": "Source: ThePrint"
+    },
+    "how": {
+      "title": "How it works",
+      "pick": "Pick services",
+      "pickText": "Type a few letters and press Enter. Rates come from your own rate list.",
+      "pay": "Take payment",
+      "payText": "Cash, UPI, card, insurance or pay later. Part payments are tracked.",
+      "print": "Print receipt",
+      "printText": "On A4, A5 or 80 mm thermal paper, with the amount in words."
+    },
+    "features": {
+      "title": "Features",
+      "rateList": "Rate list",
+      "rateListText": "Your services and charges, with CSV import and a rate board to print and display.",
+      "opdIpd": "OPD and IPD",
+      "opdIpdText": "Outpatient bills, and admissions with room and nursing charges added by the day.",
+      "advances": "Advances and refunds",
+      "advancesText": "Take advances, adjust them in the final bill and print the refund slip.",
+      "dues": "Dues",
+      "duesText": "See who owes what and for how long, and collect in one click.",
+      "dayClose": "Day-end close",
+      "dayCloseText": "Compare the cash expected with the cash in the drawer.",
+      "languages": "Hindi + English",
+      "languagesText": "Every screen and receipt in either language.",
+      "csv": "CSV export",
+      "csvText": "Bills for your accountant, and a Tally-friendly file."
+    },
+    "who": {
+      "title": "For whom",
+      "hospitals": "Small hospitals",
+      "nursing": "Nursing homes",
+      "polyclinics": "Polyclinics",
+      "dentalEye": "Dental and eye clinics"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "text": "Runs on your own computer. No data leaves your clinic."
+    },
+    "install": {
+      "title": "Install",
+      "need": "On a Windows or Ubuntu PC with Docker Desktop and 2 GB of RAM:",
+      "note": "Before the last command, open .env and change every “change-me”. The first start downloads and builds the app, so it needs internet once.",
+      "guide": "Read ADMIN_GUIDE.md"
+    },
+    "faq": {
+      "title": "Questions",
+      "free": "Is it really free?",
+      "freeAnswer": "Yes. It is open source under the MIT licence, with no paid services, subscriptions or limits. You only need a computer.",
+      "internet": "Does it need internet?",
+      "internetAnswer": "Not for daily work: it runs on a PC in your clinic and other computers reach it over your own network. Internet is needed once, to install it.",
+      "gst": "Is it GST ready?",
+      "gstAnswer": "Not for GST invoices: it does not calculate tax. Clinical services normally carry no GST. You can record your GSTIN and mark services, and GST invoices are planned for a later version.",
+      "thermal": "Can it print on thermal paper?",
+      "thermalAnswer": "Yes, on 80 mm thermal printers, as well as A4 and A5, through the browser's print window."
+    },
+    "footer": {
+      "github": "GitHub",
+      "licence": "MIT licence"
     }
   }
 }

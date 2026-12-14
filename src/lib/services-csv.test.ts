@@ -27,17 +27,22 @@ describe("parseServicesCsv", () => {
 
   it("reports the line of each bad row", () => {
     const { errors } = parseServicesCsv(`${header}\nLab,CBC,सीबीसी,250,,\nLab,,x,1,maybe,`);
-    expect(errors).toEqual([{ line: 3, message: expect.stringContaining("name_en") }]);
+    // Codes, not sentences: the screen says them in the reader's language.
+    expect(errors).toEqual([{ line: 3, problems: ["NAME_EN", "GST"] }]);
   });
 
   it("rejects the same service twice", () => {
     const { errors } = parseServicesCsv(`${header}\nLab,CBC,सीबीसी,250,,\nlab,cbc,सीबीसी,300,,`);
-    expect(errors[0]?.message).toContain("twice");
+    expect(errors[0]?.problems).toEqual(["DUPLICATE"]);
   });
 
   it("rejects missing columns and a non-UTF-8 file", () => {
-    expect(parseServicesCsv("category,name_en\nLab,CBC").errors[0]?.message).toContain("name_hi, rate");
-    expect(parseServicesCsv(`${header}\nLab,CBC,��,250,,`).errors[0]?.message).toContain("UTF-8");
+    expect(parseServicesCsv("category,name_en\nLab,CBC").errors[0]).toEqual({
+      line: 1,
+      problems: ["MISSING_COLUMNS"],
+      detail: "name_hi, rate",
+    });
+    expect(parseServicesCsv(`${header}\nLab,CBC,��,250,,`).errors[0]?.problems).toEqual(["NOT_UTF8"]);
   });
 });
 

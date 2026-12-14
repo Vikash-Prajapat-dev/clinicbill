@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { writeAudit } from "@/lib/audit";
-import { withRole } from "@/lib/auth/api-guard";
+import { assertNotDemo, withRole } from "@/lib/auth/api-guard";
 import { hashPassword } from "@/lib/auth/password";
 import { db } from "@/lib/db";
 import { ApiError, readJson } from "@/lib/http";
@@ -17,6 +17,7 @@ export const GET = withRole("users:manage", async () => {
 });
 
 export const POST = withRole("users:manage", async (request, actor) => {
+  assertNotDemo();
   const { password, ...data } = await readJson(request, createUserSchema);
   const passwordHash = await hashPassword(password);
 
@@ -35,6 +36,7 @@ export const POST = withRole("users:manage", async (request, actor) => {
 });
 
 export const PATCH = withRole("users:manage", async (request, actor) => {
+  assertNotDemo();
   const { id, password, ...changes } = await readJson(request, updateUserSchema);
 
   // Keeps at least the acting admin able to get back in.

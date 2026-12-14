@@ -1,0 +1,12 @@
+# HTTPS for the local network, needed to install ClinicBill as an app on other computers.
+# Caddy makes its own certificate authority; each computer must be told to trust it once.
+{
+	# Browsers send no server name when you connect by IP address.
+	default_sni {$SERVER_HOST}
+	skip_install_trust
+}
+
+https://{$SERVER_HOST} {
+	tls internal
+	reverse_proxy {$UPSTREAM:app:3003}
+}

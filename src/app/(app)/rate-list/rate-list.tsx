@@ -17,6 +17,7 @@ import { ServiceForm } from "./service-form";
 export function RateList({ services, canEdit }: { services: Service[]; canEdit: boolean }) {
   const t = useTranslations("rateList");
   const common = useTranslations("common");
+  const categoryNames = useTranslations("categories");
   const router = useRouter();
   const errorText = useErrorText();
   const [query, setQuery] = useState("");
@@ -84,7 +85,10 @@ export function RateList({ services, canEdit }: { services: Service[]; canEdit: 
           <TableBody>
             {visible.map((service) => (
               <TableRow key={service.id}>
-                <TableCell>{service.category}</TableCell>
+                <TableCell>
+                  {/* Categories an admin invents have no translation; show them as typed. */}
+                  {categoryNames.has(service.category) ? categoryNames(service.category) : service.category}
+                </TableCell>
                 <TableCell>{service.nameEn}</TableCell>
                 <TableCell lang="hi">{service.nameHi}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatPaise(service.ratePaise)}</TableCell>

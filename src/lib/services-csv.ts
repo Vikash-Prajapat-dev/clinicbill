@@ -15,7 +15,24 @@ export type ServiceRow = {
   active?: boolean;
 };
 
-export type CsvError = { line: number; message: string };
+/** What can be wrong with a file or a row. Each has a message in both languages. */
+export const CSV_PROBLEMS = [
+  "NOT_UTF8",
+  "MISSING_COLUMNS",
+  "NO_SERVICES",
+  "TOO_MANY",
+  "CATEGORY",
+  "NAME_EN",
+  "NAME_HI",
+  "RATE",
+  "GST",
+  "ACTIVE",
+  "COLUMNS",
+  "DUPLICATE",
+] as const;
+export type CsvProblem = (typeof CSV_PROBLEMS)[number];
+
+export type CsvError = { line: number; problems: CsvProblem[]; detail?: string };
 
 export type ExistingService = Required<ServiceRow> & { id: string };
 
@@ -43,10 +60,13 @@ const unescapeCell = (value: string) =>
   value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value;
 
 export function parseServicesCsv(text: string): { rows: ServiceRow[]; errors: CsvError[] } {
-  const fail = (message: string) => ({ rows: [], errors: [{ line: 1, message }] });
+  const fail = (problem: CsvProblem, detail?: string): { rows: ServiceRow[]; errors: CsvError[] } => ({
+    rows: [],
+    errors: [{ line: 1, problems: [problem], detail }],
+  });
 
   // U+FFFD means the file was not saved as UTF-8 and Hindi text is already lost.
-  if (text.includes("�")) return fail("The file is not UTF-8. Save it as 'CSV UTF-8'.");
+  if (text.includes("�")) return fail("NOT_UTF8");
 
   const parsed = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), {
     header: true,
@@ -56,9 +76,9 @@ export function parseServicesCsv(text: string): { rows: ServiceRow[]; errors: Cs
   });
   const headers = parsed.meta.fields ?? [];
   const missing = REQUIRED_COLUMNS.filter((column) => !headers.includes(column));
-  if (missing.length > 0) return fail(`Missing columns: ${missing.join(", ")}`);
-  if (parsed.data.length === 0) return fail("The file has no services");
-  if (parsed.data.length > MAX_ROWS) return fail(`At most ${MAX_ROWS} services per file`);
+  if (missing.length > 0) return fail("MISSING_COLUMNS", missing.join(", "));
+  if (parsed.data.length === 0) return fail("NO_SERVICES");
+  if (parsed.data.length > MAX_ROWS) return fail("TOO_MANY", String(MAX_ROWS));
 
   const rows: ServiceRow[] = [];
   const errors: CsvError[] = [];
@@ -74,21 +94,21 @@ export function parseServicesCsv(text: string): { rows: ServiceRow[]; errors: Cs
     const gstApplicable = parseFlag(cell("gst"));
     const active = parseFlag(cell("active"));
 
-    const problems: string[] = [];
-    if (!category || category.length > 60) problems.push("category must be 1 to 60 characters");
-    if (!nameEn || nameEn.length > 120) problems.push("name_en must be 1 to 120 characters");
-    if (!nameHi || nameHi.length > 120) problems.push("name_hi must be 1 to 120 characters");
-    if (ratePaise === null) problems.push("rate must be an amount in rupees, such as 250 or 250.50");
-    if (gstApplicable === null) problems.push("gst must be yes or no");
-    if (active === null) problems.push("active must be yes or no");
-    if (parsed.errors.some((error) => error.row === index)) problems.push("wrong number of columns");
+    const problems: CsvProblem[] = [];
+    if (!category || category.length > 60) problems.push("CATEGORY");
+    if (!nameEn || nameEn.length > 120) problems.push("NAME_EN");
+    if (!nameHi || nameHi.length > 120) problems.push("NAME_HI");
+    if (ratePaise === null) problems.push("RATE");
+    if (gstApplicable === null) problems.push("GST");
+    if (active === null) problems.push("ACTIVE");
+    if (parsed.errors.some((error) => error.row === index)) problems.push("COLUMNS");
 
     const key = serviceKey(category, nameEn);
-    if (seen.has(key)) problems.push("this service appears twice in the file");
+    if (seen.has(key)) problems.push("DUPLICATE");
     seen.add(key);
 
     if (problems.length > 0 || ratePaise === null || gstApplicable === null || active === null) {
-      errors.push({ line, message: problems.join("; ") });
+      errors.push({ line, problems });
     } else {
       rows.push({ category, nameEn, nameHi, ratePaise, gstApplicable, active });
     }
