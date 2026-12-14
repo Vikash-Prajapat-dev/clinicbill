@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CLERK
+  ACCOUNTS
+  DOCTOR
+}
+
+enum Sex {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AdmissionStatus {
+  ADMITTED
+  DISCHARGED
+}
+
+enum BillKind {
+  OPD
+  IPD_INTERIM
+  IPD_FINAL
+}
+
+enum BillStatus {
+  ACTIVE
+  CANCELLED
+}
+
+enum PaymentKind {
+  PAYMENT
+  ADVANCE
+  REFUND
+}
+
+/// "Credit" is not a mode: a credit bill simply has no payment yet.
+enum PaymentMode {
+  CASH
+  UPI
+  CARD
+  INSURANCE
+}
+
+model Hospital {
+  id             String  @id @default(cuid())
+  name           String
+  address        String
+  phone          String
+  registrationNo String  @map("registration_no")
+  gstin          String?
+  logoUrl        String? @map("logo_url")
+  billFooter     String  @default("") @map("bill_footer")
+  settings       Json    @default("{}")
+
+  @@map("hospitals")
+}
+
+model User {
+  id           String  @id @default(cuid())
+  name         String
+  phone        String  @unique
+  passwordHash String  @map("password_hash")
+  role         Role
+  active       Boolean @default(true)
+
+  billsCreated     Bill[]      @relation("billCreator")
+  billsAsDoctor    Bill[]      @relation("billDoctor")
+  admissions       Admission[]
+  paymentsReceived Payment[]
+  dayCloses        DayClose[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+model Patient {
+  id             String    @id @default(cuid())
+  uhid           String    @unique
+  name           String
+  phone          String
+  age            Int
+  sex            Sex
+  address        String?
+  consentVersion String?   @map("consent_version")
+  consentAt      DateTime? @map("consent_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  anonymised     Boolean   @default(false)
+
+  admissions Admission[]
+  bills      Bill[]
+
+  @@index([phone])
+  @@map("patients")
+}
+
+model Service {
+  id            String  @id @default(cuid())
+  nameEn        String  @map("name_en")
+  nameHi        String  @map("name_hi")
+  category      String
+  ratePaise     Int     @map("rate_paise")
+  gstApplicable Boolean @default(false) @map("gst_applicable")
+  active        Boolean @default(true)
+
+  billItems BillItem[]
+
+  @@unique([category, nameEn])
+  @@map("services")
+}
+
+model Admission {
+  id           String          @id @default(cuid())
+  patientId    String          @map("patient_id")
+  admittedAt   DateTime        @default(now()) @map("admitted_at")
+  dischargedAt DateTime?       @map("discharged_at")
+  bedLabel     String          @map("bed_label")
+  wardType     String          @map("ward_type")
+  doctorId     String?         @map("doctor_id")
+  status       AdmissionStatus @default(ADMITTED)
+
+  patient  Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor   User?     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  bills    Bill[]
+  payments Payment[]
+
+  @@index([patientId])
+  @@index([status])
+  @@map("admissions")
+}
+
+model Bill {
+  id            String     @id @default(cuid())
+  billNo        String     @unique @map("bill_no")
+  fy            String
+  kind          BillKind
+  patientId     String     @map("patient_id")
+  admissionId   String?    @map("admission_id")
+  doctorId      String?    @map("doctor_id")
+  subtotalPaise Int        @map("subtotal_paise")
+  discountPaise Int        @default(0) @map("discount_paise")
+  totalPaise    Int        @map("total_paise")
+  status        BillStatus @default(ACTIVE)
+  cancelReason  String?    @map("cancel_reason")
+  createdById   String     @map("created_by")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  patient   Patient    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  admission Admission? @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  doctor    User?      @relation("billDoctor", fields: [doctorId], references: [id], onDelete: Restrict)
+  createdBy User       @relation("billCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items     BillItem[]
+  payments  Payment[]
+
+  @@index([createdAt])
+  @@index([patientId])
+  @@index([admissionId])
+  @@map("bills")
+}
+
+/// Name, category and rate are copied at billing time so later rate changes never alter old bills.
+model BillItem {
+  id          String  @id @default(cuid())
+  billId      String  @map("bill_id")
+  serviceId   String? @map("service_id")
+  name        String
+  category    String
+  ratePaise   Int     @map("rate_paise")
+  qty         Int
+  amountPaise Int     @map("amount_paise")
+
+  bill    Bill     @relation(fields: [billId], references: [id], onDelete: Restrict)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+
+  @@index([billId])
+  @@map("bill_items")
+}
+
+model Payment {
+  id           String      @id @default(cuid())
+  billId       String?     @map("bill_id")
+  admissionId  String?     @map("admission_id")
+  kind         PaymentKind
+  mode         PaymentMode
+  amountPaise  Int         @map("amount_paise")
+  receivedById String      @map("received_by")
+  at           DateTime    @default(now())
+  ref          String?
+
+  bill       Bill?      @relation(fields: [billId], references: [id], onDelete: Restrict)
+  admission  Admission? @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  receivedBy User       @relation(fields: [receivedById], references: [id], onDelete: Restrict)
+
+  @@index([billId])
+  @@index([admissionId])
+  @@index([at])
+  @@map("payments")
+}
+
+model DayClose {
+  id                String   @id @default(cuid())
+  date              DateTime @unique @db.Date
+  expectedCashPaise Int      @map("expected_cash_paise")
+  countedCashPaise  Int      @map("counted_cash_paise")
+  closedById        String   @map("closed_by")
+  note              String?
+
+  closedBy User @relation(fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@map("day_closes")
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?  @map("actor_user_id")
+  action      String
+  entity      String
+  entityId    String   @map("entity_id")
+  at          DateTime @default(now())
+  ip          String?
+  meta        Json     @default("{}")
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entity, entityId])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+/// Gap-free sequences ("BILL:2026-27", "UHID"), incremented under a row lock.
+model Counter {
+  key   String @id
+  value Int
+
+  @@map("counters")
+}
