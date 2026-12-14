@@ -19,12 +19,19 @@ const { session, db, writes } = vi.hoisted(() => {
     billCreate: vi.fn(),
     billUpdate: vi.fn(),
     paymentCreate: vi.fn(),
+    paymentUpdateMany: vi.fn(),
+    admissionCreate: vi.fn(),
+    admissionUpdate: vi.fn(),
+    chargeCreate: vi.fn(),
+    chargeUpdateMany: vi.fn(),
   };
   const db = {
     user: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: writes.userCreate, update: writes.userUpdate },
     patient: { findMany: vi.fn(), findUnique: vi.fn(), create: writes.patientCreate },
     bill: { findUnique: vi.fn(), create: writes.billCreate, update: writes.billUpdate },
-    payment: { create: writes.paymentCreate },
+    payment: { create: writes.paymentCreate, updateMany: writes.paymentUpdateMany },
+    admission: { findUnique: vi.fn(), findFirst: vi.fn(), create: writes.admissionCreate, update: writes.admissionUpdate },
+    admissionCharge: { create: writes.chargeCreate, updateMany: writes.chargeUpdateMany },
     $queryRaw: vi.fn(),
     service: {
       findMany: vi.fn(),
@@ -45,6 +52,12 @@ vi.mock("@/auth", () => ({ auth: session }));
 vi.mock("@/lib/db", () => ({ db }));
 
 import * as account from "./account/password/route";
+import * as advancesRoute from "./admissions/[id]/advances/route";
+import * as chargesRoute from "./admissions/[id]/charges/route";
+import * as dischargeRoute from "./admissions/[id]/discharge/route";
+import * as interimRoute from "./admissions/[id]/interim/route";
+import * as admissions from "./admissions/route";
+import * as refundsRoute from "./bills/[id]/refunds/route";
 import * as cancelRoute from "./bills/[id]/cancel/route";
 import * as paymentsRoute from "./bills/[id]/payments/route";
 import * as bills from "./bills/route";
@@ -89,12 +102,77 @@ type Case = {
   allowed: readonly Role[];
   body?: unknown;
   query?: string;
+  /** Data only this route needs. */
+  arrange?: () => void;
 };
+
+const storedBill = (payments: { kind: string; amountPaise: number }[] = []) => ({
+  id: "b1",
+  billNo: "CB/2026-27/0001",
+  status: "ACTIVE",
+  createdById: "me",
+  createdAt: new Date(),
+  totalPaise: 20000,
+  payments,
+});
 
 const ADMIN_ONLY = ["ADMIN"] as const;
 const COUNTER = ["ADMIN", "CLERK"] as const;
 const billContext = { params: Promise.resolve({ id: "b1" }) };
+const admissionContext = { params: Promise.resolve({ id: "a1" }) };
+const onAdmission =
+  (handler: (request: Request, context: typeof admissionContext) => Promise<Response>): Handler =>
+  (request) =>
+    handler(request, admissionContext);
+
+const room = { ...service, id: "room", category: "Room and nursing" };
+
 const CASES: Case[] = [
+  {
+    route: "admissions",
+    method: "POST",
+    handler: admissions.POST,
+    allowed: COUNTER,
+    body: { patientId: "p1", bedLabel: "G-1", roomServiceId: "room" },
+    arrange: () => db.service.findMany.mockResolvedValue([room]),
+  },
+  {
+    route: "admissions/[id]/advances",
+    method: "POST",
+    handler: onAdmission(advancesRoute.POST),
+    allowed: ["CLERK", "ACCOUNTS"],
+    body: { mode: "CASH", amountPaise: 5000 },
+  },
+  {
+    route: "admissions/[id]/charges",
+    method: "POST",
+    handler: onAdmission(chargesRoute.POST),
+    allowed: COUNTER,
+    body: { serviceId: "room", qty: 1 },
+  },
+  {
+    route: "admissions/[id]/charges",
+    method: "PATCH",
+    handler: onAdmission(chargesRoute.PATCH),
+    allowed: COUNTER,
+    body: { chargeId: "c1" },
+  },
+  { route: "admissions/[id]/interim", method: "POST", handler: onAdmission(interimRoute.POST), allowed: COUNTER, body: {} },
+  {
+    route: "admissions/[id]/discharge",
+    method: "POST",
+    handler: onAdmission(dischargeRoute.POST),
+    allowed: COUNTER,
+    body: { expectedTotalPaise: 20000 },
+  },
+  {
+    route: "bills/[id]/refunds",
+    method: "POST",
+    handler: (request) => refundsRoute.POST(request, billContext),
+    allowed: ["ADMIN", "ACCOUNTS"],
+    body: { mode: "CASH" },
+    arrange: () => db.bill.findUnique.mockResolvedValue(storedBill([{ kind: "ADVANCE", amountPaise: 30000 }])),
+  },
   { route: "services", method: "GET", handler: services.GET, allowed: ALL_ROLES },
   {
     route: "services",
@@ -199,15 +277,31 @@ beforeEach(() => {
   db.patient.findUnique.mockResolvedValue({ id: "p1" });
   writes.patientCreate.mockResolvedValue({ id: "p1", uhid: "UH000001" });
   writes.billCreate.mockResolvedValue({ id: "b1", billNo: "CB/2026-27/0001" });
-  db.bill.findUnique.mockResolvedValue({
-    id: "b1",
-    billNo: "CB/2026-27/0001",
-    status: "ACTIVE",
-    createdById: "me",
-    createdAt: new Date(),
-    totalPaise: 20000,
+  db.bill.findUnique.mockResolvedValue(storedBill());
+  db.admission.findFirst.mockResolvedValue(null);
+  db.admission.findUnique.mockResolvedValue({
+    id: "a1",
+    patientId: "p1",
+    doctorId: null,
+    status: "ADMITTED",
+    admittedAt: new Date(),
+    dischargedAt: null,
+    roomServiceId: "room",
+    wardType: "Ward",
+    wardTypeHi: null,
+    roomRatePaise: 20000,
+    nursingServiceId: null,
+    nursingName: null,
+    nursingNameHi: null,
+    nursingRatePaise: null,
+    charges: [],
+    bills: [],
     payments: [],
   });
+  writes.admissionCreate.mockResolvedValue({ id: "a1" });
+  writes.chargeCreate.mockResolvedValue({ id: "c1" });
+  writes.chargeUpdateMany.mockResolvedValue({ count: 1 });
+  writes.paymentCreate.mockResolvedValue({ id: "pay-1" });
 });
 
 afterAll(() => vi.restoreAllMocks());
@@ -215,6 +309,7 @@ afterAll(() => vi.restoreAllMocks());
 describe.each(CASES)("$method /api/$route", (testCase) => {
   it.each(ALL_ROLES)("%s", async (role) => {
     signedInAs(role);
+    testCase.arrange?.();
     const response = await call(testCase);
 
     if (testCase.allowed.includes(role)) {

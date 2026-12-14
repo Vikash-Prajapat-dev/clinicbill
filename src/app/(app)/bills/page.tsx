@@ -83,6 +83,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                   <Link href={`/bills/${bill.id}`} className="text-primary underline underline-offset-4">
                     {bill.billNo}
                   </Link>
+                  {bill.kind !== "OPD" && <span className="text-muted-foreground ml-2 text-xs">{t(bill.kind)}</span>}
                 </TableCell>
                 <TableCell>{format.dateTime(bill.createdAt, { dateStyle: "medium", timeStyle: "short" })}</TableCell>
                 <TableCell>
@@ -90,7 +91,9 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{formatPaise(bill.totalPaise)}</TableCell>
                 <TableCell className="text-right tabular-nums">
-                  {bill.status === "CANCELLED" ? "—" : formatPaise(balancePaise(bill.totalPaise, bill.payments))}
+                  {bill.status === "CANCELLED" || bill.kind === "IPD_INTERIM"
+                    ? "—"
+                    : formatPaise(balancePaise(bill.totalPaise, bill.payments))}
                 </TableCell>
                 <TableCell>
                   <Badge variant={bill.status === "ACTIVE" ? "default" : "secondary"}>{t(bill.status)}</Badge>

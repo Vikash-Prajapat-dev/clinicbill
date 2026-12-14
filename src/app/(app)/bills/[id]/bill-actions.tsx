@@ -8,9 +8,20 @@ import { Button } from "@/components/ui/button";
 import { callApi, useErrorText } from "@/lib/api-client";
 import { formatPaise, paiseToRupeeString, rupeesToPaise } from "@/lib/money";
 
-type Props = { billId: string; balancePaise: number; paidPaise: number; canCollect: boolean; canCancel: boolean };
+type Props = {
+  billId: string;
+  /** Negative when more is held than the bill: that much is owed back. */
+  balancePaise: number;
+  paidPaise: number;
+  canCollect: boolean;
+  canCancel: boolean;
+  canRefund: boolean;
+  /** A final IPD bill: cancelling it leaves the money on the admission. */
+  keepsMoneyOnCancel: boolean;
+};
 
-export function BillActions({ billId, balancePaise, paidPaise, canCollect, canCancel }: Props) {
+export function BillActions(props: Props) {
+  const { billId, balancePaise, paidPaise, canCollect, canCancel, canRefund, keepsMoneyOnCancel } = props;
   const t = useTranslations("actions");
   const modes = useTranslations("modes");
   const common = useTranslations("common");
@@ -39,6 +50,21 @@ export function BillActions({ billId, balancePaise, paidPaise, canCollect, canCa
       amountPaise,
       ref: String(form.get("ref")).trim() || undefined,
     });
+  }
+
+  async function refund(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    const result = await callApi<{ paymentId: string }>(`/api/bills/${billId}/refunds`, "POST", {
+      mode: form.get("mode"),
+      ref: String(form.get("ref")).trim() || undefined,
+    });
+    if (!result.ok) {
+      setPending(false);
+      return setError(errorText(result.error));
+    }
+    router.push(`/slips/${result.data.paymentId}?print=1`);
   }
 
   async function cancel(event: React.FormEvent<HTMLFormElement>) {
@@ -72,6 +98,23 @@ export function BillActions({ billId, balancePaise, paidPaise, canCollect, canCa
         </form>
       )}
 
+      {canRefund && balancePaise < 0 && (
+        <form onSubmit={refund} className="grid items-end gap-3 rounded-md border p-3 sm:grid-cols-4">
+          <p className="self-center font-medium">{t("refundDue", { amount: formatPaise(-balancePaise) })}</p>
+          <SelectField label={t("mode")} name="mode" defaultValue="CASH">
+            {(["CASH", "UPI", "CARD", "INSURANCE"] as const).map((m) => (
+              <option key={m} value={m}>
+                {modes(m)}
+              </option>
+            ))}
+          </SelectField>
+          <Field label={t("reference")} name="ref" maxLength={60} />
+          <Button type="submit" disabled={pending}>
+            {t("refund")}
+          </Button>
+        </form>
+      )}
+
       {canCancel && !cancelling && (
         <Button variant="outline" className="text-destructive" onClick={() => setCancelling(true)}>
           {t("cancelBill")}
@@ -80,7 +123,11 @@ export function BillActions({ billId, balancePaise, paidPaise, canCollect, canCa
       {canCancel && cancelling && (
         <form onSubmit={cancel} className="space-y-3 rounded-md border p-3">
           <Field label={t("reason")} name="reason" required minLength={3} maxLength={300} autoFocus />
-          {paidPaise > 0 && <p className="text-sm font-medium">{t("returnMoney", { amount: formatPaise(paidPaise) })}</p>}
+          {paidPaise > 0 && (
+            <p className="text-sm font-medium">
+              {t(keepsMoneyOnCancel ? "keepMoney" : "returnMoney", { amount: formatPaise(paidPaise) })}
+            </p>
+          )}
           <div className="flex gap-2">
             <Button type="submit" variant="destructive" disabled={pending}>
               {t("confirmCancel")}

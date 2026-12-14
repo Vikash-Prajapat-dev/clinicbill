@@ -11,6 +11,7 @@ const LINKS: { href: string; label: string; permission?: Permission }[] = [
   { href: "/dashboard", label: "dashboard" },
   { href: "/bills/new", label: "newBill", permission: "bills:create" },
   { href: "/bills", label: "bills", permission: "bills:read" },
+  { href: "/ipd", label: "ipd", permission: "ipd:read" },
   { href: "/rate-list", label: "rateList", permission: "services:read" },
   { href: "/rate-board", label: "rateBoard", permission: "services:read" },
   { href: "/admin/users", label: "users", permission: "users:manage" },

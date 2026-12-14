@@ -12,7 +12,8 @@
     "account": "My account",
     "signOut": "Sign out",
     "newBill": "New bill",
-    "bills": "Bills"
+    "bills": "Bills",
+    "ipd": "IPD"
   },
   "common": {
     "save": "Save",
@@ -136,7 +137,13 @@
     "TOTAL_CHANGED": "The rates have changed. Check the total and save again.",
     "SERVICE_UNAVAILABLE": "A service is no longer on the rate list.",
     "OVERPAYMENT": "That is more than the amount due.",
-    "ALREADY_CANCELLED": "This bill is already cancelled."
+    "ALREADY_CANCELLED": "This bill is already cancelled.",
+    "ALREADY_ADMITTED": "This patient is already admitted.",
+    "BED_OCCUPIED": "Another patient is in that bed.",
+    "NOT_ADMITTED": "The patient has been discharged.",
+    "BILL_ALREADY_ISSUED": "The final bill has already been made.",
+    "NOTHING_TO_REFUND": "Nothing is owed back on this bill.",
+    "INTERIM_NO_PAYMENT": "An interim bill takes no payment. Take an advance on the admission."
   },
   "patient": {
     "search": "Search by mobile number or UHID",
@@ -184,6 +191,44 @@
     "tooHigh": "No discount above {limit}% is allowed.",
     "badReceived": "The amount received must be between zero and the total."
   },
+  "ipd": {
+    "title": "Admitted patients",
+    "dischargedTitle": "Discharged patients",
+    "admit": "Admit patient",
+    "empty": "No patients here.",
+    "patient": "Patient",
+    "bed": "Bed",
+    "ward": "Ward",
+    "admitted": "Admitted",
+    "discharged": "Discharged",
+    "ADMITTED": "Admitted",
+    "DISCHARGED": "Discharged",
+    "admittedAt": "Admitted on (blank = now)",
+    "roomCharge": "Room charge per day",
+    "nursingCharge": "Nursing charge per day",
+    "noNursing": "No nursing charge",
+    "doctor": "Doctor",
+    "noDoctor": "Not recorded",
+    "noRooms": "Add a service in the “Room and nursing” category to the rate list first.",
+    "dayRule": "A day is charged for each midnight of the stay, and at least one.",
+    "running": "Running bill: {days, plural, one {# day} other {# days}}",
+    "soFar": "Total so far",
+    "held": "Advance held",
+    "excess": "Advance above total",
+    "money": "Advances and payments",
+    "slip": "Receipt",
+    "takeAdvance": "Take advance",
+    "interim": "Print interim bill",
+    "discharge": "Discharge and make final bill",
+    "finalAgain": "Make the final bill again",
+    "finalMade": "Final bill:",
+    "bills": "Bills for this stay",
+    "toRefund": "To refund",
+    "receivedNow": "Received now (blank = none)",
+    "refundNote": "Accounts or an admin gives the refund from the final bill.",
+    "confirmDischarge": "Make final bill and print",
+    "notYet": "Not yet"
+  },
   "modes": {
     "CASH": "Cash",
     "UPI": "UPI",
@@ -208,10 +253,37 @@
     "balance": "Balance due",
     "ACTIVE": "Active",
     "CANCELLED": "Cancelled",
-    "truncated": "Only the latest {limit} are shown. Narrow the dates."
+    "truncated": "Only the latest {limit} are shown. Narrow the dates.",
+    "IPD_INTERIM": "Interim",
+    "IPD_FINAL": "IPD final"
   },
   "receipt": {
-    "title": "Bill / Receipt",
+    "billKind": {
+      "OPD": "Bill / Receipt",
+      "IPD_INTERIM": "Interim bill",
+      "IPD_FINAL": "Final bill"
+    },
+    "kind": {
+      "PAYMENT": "Paid",
+      "ADVANCE": "Advance",
+      "REFUND": "Returned"
+    },
+    "slipTitle": {
+      "PAYMENT": "Payment receipt",
+      "ADVANCE": "Advance receipt",
+      "REFUND": "Refund slip"
+    },
+    "slipRef": "Ref.",
+    "mode": "Mode",
+    "bed": "Bed",
+    "admitted": "Admitted",
+    "discharged": "Discharged",
+    "refundDue": "Refund due",
+    "interimNote": "Interim bill: the stay is not over and this is not the final amount.",
+    "receivedBy": "Received by",
+    "returnedBy": "Returned by",
+    "patientSignature": "Patient or attendant signature",
+    "backToStay": "Back to the admission",
     "registrationNo": "Reg. no.",
     "billNo": "Bill no.",
     "date": "Date",
@@ -226,7 +298,6 @@
     "total": "Total",
     "paid": "Paid",
     "balance": "Balance due",
-    "returned": "Returned",
     "billedBy": "Billed by",
     "cancelled": "CANCELLED",
     "paper": "Paper",
@@ -243,6 +314,9 @@
     "cancelBill": "Cancel this bill",
     "reason": "Reason for cancelling",
     "returnMoney": "Return {amount} to the patient. It will be recorded as returned.",
-    "confirmCancel": "Cancel bill"
+    "confirmCancel": "Cancel bill",
+    "keepMoney": "{amount} stays on the admission and counts against the next final bill.",
+    "refundDue": "Refund due: {amount}",
+    "refund": "Give refund"
   }
 }

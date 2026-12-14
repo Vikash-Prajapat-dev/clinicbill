@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { DiscountFields, OverrideFields, readDiscount } from "@/components/discount-fields";
 import { Field, SelectField } from "@/components/field";
+import { PatientPicker, type PatientSummary } from "@/components/patient-picker";
+import { ServicePicker, type PickerService as Service } from "@/components/service-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -11,9 +14,6 @@ import { callApi, useErrorText } from "@/lib/api-client";
 import { checkDiscount, computeBill, MAX_QTY, type Discount } from "@/lib/billing";
 import { formatPaise, rupeesToPaise } from "@/lib/money";
 import { amountInWords } from "@/lib/money-words";
-import { PatientPicker, type PatientSummary } from "./patient-picker";
-
-type Service = { id: string; nameEn: string; nameHi: string; category: string; ratePaise: number };
 
 type Props = {
   services: Service[];
@@ -24,15 +24,6 @@ type Props = {
 
 const MODES = ["CASH", "UPI", "CARD", "INSURANCE", "CREDIT"] as const;
 
-/** Blank means no discount; null means what was typed is not a usable amount. */
-function readDiscount(type: Discount["type"], text: string): Discount | undefined | null {
-  if (text.trim() === "") return undefined;
-  // "12.5" percent is 1250 basis points: the same two-decimal reading as rupees to paise.
-  const value = rupeesToPaise(text);
-  if (value === null || (type === "percent" && value > 10_000)) return null;
-  return type === "percent" ? { type, basisPoints: value } : { type, paise: value };
-}
-
 export function BillForm({ services, doctors, limits, role }: Props) {
   const t = useTranslations("billing");
   const modes = useTranslations("modes");
@@ -41,7 +32,6 @@ export function BillForm({ services, doctors, limits, role }: Props) {
   const errorText = useErrorText();
 
   const [patient, setPatient] = useState<PatientSummary | null>(null);
-  const [query, setQuery] = useState("");
   const [cart, setCart] = useState<{ serviceId: string; qty: number }[]>([]);
   const [doctorId, setDoctorId] = useState("");
   const [discountType, setDiscountType] = useState<Discount["type"]>("amount");
@@ -62,20 +52,12 @@ export function BillForm({ services, doctors, limits, role }: Props) {
   });
   const name = (s: Service) => (locale === "hi" ? s.nameHi : s.nameEn);
 
-  const needle = query.trim().toLowerCase();
-  const matches = needle
-    ? services
-        .filter((s) => [s.nameEn, s.nameHi, s.category].some((v) => v.toLowerCase().includes(needle)))
-        .slice(0, 8)
-    : [];
-
   function addService(id: string) {
     setCart((current) =>
       current.some((line) => line.serviceId === id)
         ? current.map((line) => (line.serviceId === id ? { ...line, qty: Math.min(line.qty + 1, MAX_QTY) } : line))
         : [...current, { serviceId: id, qty: 1 }],
     );
-    setQuery("");
   }
 
   const setQty = (id: string, qty: number) =>
@@ -140,34 +122,7 @@ export function BillForm({ services, doctors, limits, role }: Props) {
       <h1 className="text-2xl font-semibold">{t("title")}</h1>
       <PatientPicker selected={patient} onSelect={setPatient} />
 
-      <div className="space-y-1">
-        <Input
-          aria-label={t("addService")}
-          placeholder={t("addService")}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && matches[0]) addService(matches[0].id);
-          }}
-        />
-        {needle && (
-          <ul className="divide-y rounded-md border text-sm">
-            {matches.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className="hover:bg-muted flex w-full gap-2 p-2 text-left"
-                  onClick={() => addService(s.id)}
-                >
-                  <span className="mr-auto">{name(s)}</span>
-                  <span className="tabular-nums">{formatPaise(s.ratePaise)}</span>
-                </button>
-              </li>
-            ))}
-            {matches.length === 0 && <li className="text-muted-foreground p-2">{t("noService")}</li>}
-          </ul>
-        )}
-      </div>
+      <ServicePicker services={services} onPick={addService} />
 
       {lines.length > 0 && (
         <Table>
@@ -218,20 +173,7 @@ export function BillForm({ services, doctors, limits, role }: Props) {
             ))}
           </SelectField>
         )}
-        <SelectField
-          label={t("discountType")}
-          value={discountType}
-          onChange={(e) => setDiscountType(e.target.value as Discount["type"])}
-        >
-          <option value="amount">{t("discountRupees")}</option>
-          <option value="percent">{t("discountPercent")}</option>
-        </SelectField>
-        <Field
-          label={t("discount")}
-          inputMode="decimal"
-          value={discountText}
-          onChange={(e) => setDiscountText(e.target.value)}
-        />
+        <DiscountFields type={discountType} text={discountText} onType={setDiscountType} onText={setDiscountText} />
         <SelectField label={t("mode")} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
           {MODES.map((m) => (
             <option key={m} value={m}>
@@ -254,23 +196,13 @@ export function BillForm({ services, doctors, limits, role }: Props) {
       </div>
 
       {decision === "NEEDS_OVERRIDE" && (
-        <fieldset className="grid gap-3 rounded-md border p-3 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-medium">{t("override", { limit: limits.CLERK })}</legend>
-          <Field
-            label={t("adminPhone")}
-            inputMode="numeric"
-            autoComplete="off"
-            value={adminPhone}
-            onChange={(e) => setAdminPhone(e.target.value)}
-          />
-          <Field
-            label={t("adminPassword")}
-            type="password"
-            autoComplete="new-password"
-            value={adminPassword}
-            onChange={(e) => setAdminPassword(e.target.value)}
-          />
-        </fieldset>
+        <OverrideFields
+          limit={limits.CLERK}
+          phone={adminPhone}
+          password={adminPassword}
+          onPhone={setAdminPhone}
+          onPassword={setAdminPassword}
+        />
       )}
 
       {totals && (

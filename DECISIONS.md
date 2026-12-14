@@ -83,5 +83,28 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 - A receipt follows the screen language, including the amount in words. Hindi service names are copied onto the bill (`bill_items.name_hi`, not in section 4). Bills made before this show English names.
 - Patient and staff names, the cancel reason and the footer print as typed.
 
+## Phase 4
+
+### Days and daily charges
+- A day is charged for each midnight (India time) between admission and discharge, and at least one. Admitted on the 10th, discharged on the 12th: two days, whatever the hour.
+- The room and nursing charges are picked at admission from the "Room and nursing" services, and their rates are copied onto the admission. A later rate change does not reprice the stay.
+- Daily charges are worked out from the dates when the bill is shown or made, so no nightly job can miss a day.
+- The admission time can be set up to 30 days back, for a patient entered the next morning.
+- One patient has one open admission, and one bed holds one patient.
+- There is no ward transfer yet: the daily rate chosen at admission runs for the whole stay.
+
+### Charges and bills
+- Services added during a stay are kept in `admission_charges` (not in section 4). A charge added by mistake is marked removed, never deleted.
+- An interim bill is a numbered snapshot of the stay so far. It takes no payment, is not a due, and **reports must leave it out of totals** (Phase 5).
+- A final bill follows the same discount limits and admin approval as an OPD bill.
+
+### Advances and refunds
+- Money taken during a stay is an advance on the admission. The final bill adopts the advances; the rest is collected at discharge or left as a due.
+- As in the spec's API table, clerks and accounts take advances. As in its roles table, only accounts and admins give refunds, and only of the whole excess.
+- **Cancelling a final bill leaves the money on the admission**, to count against the bill issued again. This differs from OPD, where cancelling records a return. The patient stays discharged and no days are added.
+- Advance receipts and refund slips carry a short reference, not a running number.
+- An admission cannot be cancelled. One made by mistake is closed by discharging it, with an admin's full discount.
+
 ## Known issues
+- A React hydration warning (#418) appears now and then in the production build, seen on the running-bill and Bills pages in automated loads (roughly one load in fifty). The pages worked each time. It is not specific to IPD; the cause is not yet known.
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.

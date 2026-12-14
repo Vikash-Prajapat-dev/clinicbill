@@ -16,6 +16,11 @@ export const PERMISSIONS = {
   "bills:cancel": ["ADMIN", "CLERK"],
   /** As the spec's API table has it: admins take money on new bills, not against dues. */
   "payments:collect": ["CLERK", "ACCOUNTS"],
+  "ipd:read": ["ADMIN", "CLERK", "ACCOUNTS"],
+  /** Admit, add charges, interim bill, discharge. */
+  "ipd:manage": ["ADMIN", "CLERK"],
+  /** The spec gives refunds to the cashier or accountant. */
+  "refunds:create": ["ADMIN", "ACCOUNTS"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

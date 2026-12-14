@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { ReceiptHeader } from "@/components/receipt-header";
+import { ReceiptPrinter } from "@/components/receipt-printer";
 import { requirePageUser } from "@/lib/auth/page-guard";
 import { can } from "@/lib/auth/permissions";
 import { balancePaise, canCancelBill, netPaidPaise } from "@/lib/billing";
@@ -7,7 +10,6 @@ import { db } from "@/lib/db";
 import { formatPaise } from "@/lib/money";
 import { amountInWords } from "@/lib/money-words";
 import { BillActions } from "./bill-actions";
-import { ReceiptPrinter } from "./receipt-printer";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ print?: string }> };
 
@@ -24,6 +26,7 @@ export default async function BillPage({ params, searchParams }: Props) {
         payments: { orderBy: { at: "asc" } },
         doctor: { select: { name: true } },
         createdBy: { select: { name: true } },
+        admission: { include: { payments: true } },
       },
     }),
     db.hospital.findFirst(),
@@ -39,25 +42,22 @@ export default async function BillPage({ params, searchParams }: Props) {
   ]);
   const hindi = locale === "hi";
   const cancelled = bill.status === "CANCELLED";
-  const paid = netPaidPaise(bill.payments);
-  const balance = balancePaise(bill.totalPaise, bill.payments);
+  const interim = bill.kind === "IPD_INTERIM";
+  const { admission } = bill;
+  // An interim bill has no payments of its own: it shows what was held when it was printed.
+  const payments = interim ? (admission?.payments ?? []).filter((p) => p.at <= bill.createdAt) : bill.payments;
+  const paid = netPaidPaise(payments);
+  const balance = balancePaise(bill.totalPaise, payments);
+  // A cancelled final bill hands its money back to the admission, so it shows none.
+  const showMoney = !(cancelled && bill.kind === "IPD_FINAL");
   const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
 
   return (
     <div className="space-y-4">
       <ReceiptPrinter autoPrint={print === "1"}>
         <article className="space-y-3 border p-4 print:border-0 print:p-0">
-          {hospital && (
-            <header className="text-center">
-              <h1 className="text-xl font-bold">{hospital.name}</h1>
-              <p>{hospital.address}</p>
-              <p>
-                {hospital.phone} · {t("registrationNo")}: {hospital.registrationNo}
-                {hospital.gstin ? ` · GSTIN: ${hospital.gstin}` : ""}
-              </p>
-            </header>
-          )}
-          <h2 className="border-y py-1 text-center font-semibold">{t("title")}</h2>
+          <ReceiptHeader hospital={hospital} />
+          <h2 className="border-y py-1 text-center font-semibold">{t(`billKind.${bill.kind}`)}</h2>
           {cancelled && (
             <p className="border-destructive text-destructive border-2 p-2 text-center font-bold">
               {t("cancelled")} · {bill.cancelReason}
@@ -80,6 +80,20 @@ export default async function BillPage({ params, searchParams }: Props) {
               <>
                 <dt>{t("doctor")}</dt>
                 <dd>{bill.doctor.name}</dd>
+              </>
+            )}
+            {admission && (
+              <>
+                <dt>{t("bed")}</dt>
+                <dd>{admission.bedLabel}</dd>
+                <dt>{t("admitted")}</dt>
+                <dd>{when(admission.admittedAt)}</dd>
+                {bill.kind === "IPD_FINAL" && admission.dischargedAt && (
+                  <>
+                    <dt>{t("discharged")}</dt>
+                    <dd>{when(admission.dischargedAt)}</dd>
+                  </>
+                )}
               </>
             )}
           </dl>
@@ -116,24 +130,28 @@ export default async function BillPage({ params, searchParams }: Props) {
             )}
             <dt className="font-bold">{t("total")}</dt>
             <dd className="font-bold">{formatPaise(bill.totalPaise)}</dd>
-            <dt>{t("paid")}</dt>
-            <dd>{formatPaise(paid)}</dd>
-            {!cancelled && balance > 0 && (
+            {showMoney && (
               <>
-                <dt className="font-semibold">{t("balance")}</dt>
-                <dd className="font-semibold">{formatPaise(balance)}</dd>
+                <dt>{t("paid")}</dt>
+                <dd>{formatPaise(paid)}</dd>
+              </>
+            )}
+            {!cancelled && balance !== 0 && (
+              <>
+                <dt className="font-semibold">{balance > 0 ? t("balance") : t("refundDue")}</dt>
+                <dd className="font-semibold">{formatPaise(Math.abs(balance))}</dd>
               </>
             )}
           </dl>
           <p>{amountInWords(bill.totalPaise, hindi ? "hi" : "en")}</p>
+          {interim && <p className="font-semibold">{t("interimNote")}</p>}
 
-          {bill.payments.length > 0 && (
+          {payments.length > 0 && (
             <ul className="border-t pt-1">
-              {bill.payments.map((payment) => (
+              {payments.map((payment) => (
                 <li key={payment.id} className="flex gap-2">
                   <span className="mr-auto">
-                    {when(payment.at)} · {payment.kind === "REFUND" ? `${t("returned")} · ` : ""}
-                    {modes(payment.mode)}
+                    {when(payment.at)} · {t(`kind.${payment.kind}`)} · {modes(payment.mode)}
                     {payment.ref ? ` · ${payment.ref}` : ""}
                   </span>
                   <span className="tabular-nums">{formatPaise(payment.amountPaise)}</span>
@@ -153,11 +171,21 @@ export default async function BillPage({ params, searchParams }: Props) {
 
       <BillActions
         billId={bill.id}
-        balancePaise={cancelled ? 0 : balance}
-        paidPaise={paid}
-        canCollect={!cancelled && can(user.role, "payments:collect")}
+        balancePaise={cancelled || interim ? 0 : balance}
+        paidPaise={interim ? 0 : paid}
+        canCollect={!cancelled && !interim && can(user.role, "payments:collect")}
         canCancel={canCancelBill(user, bill, new Date())}
+        canRefund={!cancelled && !interim && can(user.role, "refunds:create")}
+        keepsMoneyOnCancel={bill.kind === "IPD_FINAL"}
       />
+
+      {admission && (
+        <p className="print:hidden">
+          <Link href={`/ipd/${admission.id}`} className="text-primary underline underline-offset-4">
+            {t("backToStay")}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

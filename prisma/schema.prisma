@@ -125,18 +125,49 @@ model Admission {
   admittedAt   DateTime        @default(now()) @map("admitted_at")
   dischargedAt DateTime?       @map("discharged_at")
   bedLabel     String          @map("bed_label")
-  wardType     String          @map("ward_type")
-  doctorId     String?         @map("doctor_id")
-  status       AdmissionStatus @default(ADMITTED)
+  /// Name of the room charge picked at admission. Its rate and the nursing rate are copied
+  /// here, so a later rate change does not reprice the stay.
+  wardType         String          @map("ward_type")
+  wardTypeHi       String?         @map("ward_type_hi")
+  roomServiceId    String?         @map("room_service_id")
+  roomRatePaise    Int             @map("room_rate_paise")
+  nursingServiceId String?         @map("nursing_service_id")
+  nursingName      String?         @map("nursing_name")
+  nursingNameHi    String?         @map("nursing_name_hi")
+  nursingRatePaise Int?            @map("nursing_rate_paise")
+  doctorId         String?         @map("doctor_id")
+  status           AdmissionStatus @default(ADMITTED)
 
-  patient  Patient   @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  doctor   User?     @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  patient  Patient           @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctor   User?             @relation(fields: [doctorId], references: [id], onDelete: Restrict)
+  charges  AdmissionCharge[]
   bills    Bill[]
   payments Payment[]
 
   @@index([patientId])
   @@index([status])
   @@map("admissions")
+}
+
+/// A service given during a stay. Removing one marks it, so the record stays.
+model AdmissionCharge {
+  id          String    @id @default(cuid())
+  admissionId String    @map("admission_id")
+  serviceId   String?   @map("service_id")
+  name        String
+  nameHi      String?   @map("name_hi")
+  category    String
+  ratePaise   Int       @map("rate_paise")
+  qty         Int
+  addedById   String    @map("added_by")
+  at          DateTime  @default(now())
+  removedAt   DateTime? @map("removed_at")
+  removedById String?   @map("removed_by")
+
+  admission Admission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+
+  @@index([admissionId])
+  @@map("admission_charges")
 }
 
 model Bill {
