@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { LanguageToggle } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -13,11 +15,11 @@ export default async function HomePage() {
           <CardTitle className="text-primary text-2xl">ClinicBill</CardTitle>
           <CardDescription>{t("tagline")}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p>{t("status")}</p>
+        <CardContent className="flex justify-between">
           <Button asChild>
-            <a href="/api/health">{t("healthCheck")}</a>
+            <Link href="/login">{t("signIn")}</Link>
           </Button>
+          <LanguageToggle />
         </CardContent>
       </Card>
     </main>

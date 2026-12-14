@@ -16,10 +16,11 @@ COPY package.json package-lock.json ./
 COPY prisma ./prisma
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build --chown=node:node /app/.next ./.next
-COPY next.config.mjs ./
+COPY next.config.mjs tsconfig.json ./
 COPY messages ./messages
 COPY src/lib ./src/lib
 COPY src/i18n ./src/i18n
+COPY scripts ./scripts
 COPY --chmod=755 docker/entrypoint.sh ./entrypoint.sh
 USER node
 EXPOSE 3003

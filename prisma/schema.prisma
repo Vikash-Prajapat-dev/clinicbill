@@ -65,12 +65,14 @@ model Hospital {
 }
 
 model User {
-  id           String  @id @default(cuid())
-  name         String
-  phone        String  @unique
-  passwordHash String  @map("password_hash")
-  role         Role
-  active       Boolean @default(true)
+  id             String  @id @default(cuid())
+  name           String
+  phone          String  @unique
+  passwordHash   String  @map("password_hash")
+  role           Role
+  active         Boolean @default(true)
+  /// Bumped to end a user's existing sessions (password reset, deactivation).
+  sessionVersion Int     @default(0) @map("session_version")
 
   billsCreated     Bill[]      @relation("billCreator")
   billsAsDoctor    Bill[]      @relation("billDoctor")

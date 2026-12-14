@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertPaise, formatPaise, MAX_PAISE } from "./money";
+import { assertPaise, formatPaise, MAX_PAISE, paiseToRupeeString, rupeesToPaise } from "./money";
 
 describe("formatPaise", () => {
   it.each([
@@ -17,5 +17,25 @@ describe("formatPaise", () => {
 describe("assertPaise", () => {
   it.each([1.5, Number.NaN, Number.POSITIVE_INFINITY, MAX_PAISE + 1])("rejects %s", (value) => {
     expect(() => assertPaise(value)).toThrow(RangeError);
+  });
+});
+
+describe("rupeesToPaise", () => {
+  it.each([
+    ["150", 15000],
+    ["150.5", 15050],
+    ["0.05", 5],
+    ["1,23,456.78", 12345678],
+    ["19.99", 1999],
+  ])("reads %s as %i paise", (input, expected) => {
+    expect(rupeesToPaise(input)).toBe(expected);
+  });
+
+  it.each(["", "-1", "1.234", "ten", "1e5", "999999999"])("rejects %j", (input) => {
+    expect(rupeesToPaise(input)).toBeNull();
+  });
+
+  it("writes paise back as rupees", () => {
+    expect(paiseToRupeeString(12345605)).toBe("123456.05");
   });
 });

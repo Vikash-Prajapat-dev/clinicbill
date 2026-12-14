@@ -2,7 +2,7 @@
 
 Free, open-source OPD and IPD billing for small Indian hospitals and clinics. Runs on one PC, with no internet.
 
-**Status:** Phase 1 of 7 (scaffold, database, demo data). There are no sign-in or billing screens yet. See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md).
+**Status:** Phase 2 of 7 (sign-in, roles, users, hospital settings, rate list). There are no billing screens yet. See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md).
 
 ## Run it
 
@@ -11,12 +11,18 @@ Needs Docker Desktop (and internet the first time, to build).
 ```bash
 cp .env.example .env          # then change every "change-me"
 docker compose up -d --build
-docker compose exec app npx prisma db seed
+docker compose exec app npx prisma db seed    # demo data only
 ```
 
 Open http://localhost:3003. Health check: http://localhost:3003/api/health.
 
-Demo logins (usable from Phase 2), password `ClinicBill@123`:
+For a real hospital, do not seed (sample bills cannot be deleted). Create the first admin instead:
+
+```bash
+docker compose exec -e ADMIN_NAME="Your Name" -e ADMIN_PHONE=9XXXXXXXXX -e ADMIN_PASSWORD="a-long-password" app npm run create-admin
+```
+
+Demo logins, password `ClinicBill@123`:
 
 | Role | Phone |
 | --- | --- |

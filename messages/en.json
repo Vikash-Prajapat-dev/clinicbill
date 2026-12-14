@@ -1,7 +1,131 @@
 {
   "home": {
     "tagline": "Free, offline billing for small hospitals and clinics.",
-    "status": "Setup is complete. Sign-in and billing screens arrive in the next phases.",
-    "healthCheck": "Check system health"
+    "signIn": "Sign in"
+  },
+  "nav": {
+    "dashboard": "Home",
+    "rateList": "Rate list",
+    "rateBoard": "Rate board",
+    "users": "Users",
+    "settings": "Hospital settings",
+    "account": "My account",
+    "signOut": "Sign out"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "add": "Add",
+    "active": "Active",
+    "inactive": "Inactive",
+    "yes": "Yes",
+    "no": "No",
+    "saved": "Saved",
+    "actions": "Actions",
+    "status": "Status",
+    "print": "Print",
+    "working": "Please wait…"
+  },
+  "roles": {
+    "ADMIN": "Admin",
+    "CLERK": "Billing clerk",
+    "ACCOUNTS": "Accounts",
+    "DOCTOR": "Doctor"
+  },
+  "categories": {
+    "Consultation": "Consultation",
+    "Laboratory": "Laboratory",
+    "Radiology": "Radiology",
+    "Procedure": "Procedure",
+    "Room and nursing": "Room and nursing",
+    "Other": "Other"
+  },
+  "login": {
+    "title": "Sign in",
+    "phone": "Mobile number",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "dashboard": {
+    "welcome": "Welcome, {name}",
+    "comingSoon": "Billing screens arrive in the next phase.",
+    "doctor": "Your consultation counts will appear here with the reports."
+  },
+  "rateList": {
+    "title": "Rate list",
+    "search": "Search services",
+    "addService": "Add service",
+    "editService": "Edit service",
+    "nameEn": "Name (English)",
+    "nameHi": "Name (Hindi)",
+    "category": "Category",
+    "rate": "Rate (₹)",
+    "gst": "GST applies",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "empty": "No services found.",
+    "exportCsv": "Export CSV",
+    "importCsv": "Import CSV",
+    "importHelp": "Columns: category, name_en, name_hi, rate, gst, active. Services are matched by category and English name. Nothing is removed. In Excel, save as CSV UTF-8.",
+    "chooseFile": "Choose a CSV file",
+    "preview": "{created} new, {updated} changed, {unchanged} unchanged.",
+    "confirmImport": "Import now",
+    "imported": "Imported: {created} new, {updated} changed.",
+    "line": "Line {line}: {message}",
+    "badRate": "Enter the rate in rupees, such as 250 or 250.50."
+  },
+  "rateBoard": {
+    "title": "Schedule of charges",
+    "service": "Service",
+    "rate": "Charge",
+    "note": "Charges are in Indian rupees. Ask at the billing counter for details."
+  },
+  "users": {
+    "title": "Users",
+    "add": "Add user",
+    "edit": "Edit user",
+    "name": "Name",
+    "phone": "Mobile number",
+    "role": "Role",
+    "password": "Password",
+    "newPassword": "New password (leave blank to keep)",
+    "you": "You",
+    "activate": "Activate",
+    "deactivate": "Deactivate"
+  },
+  "settings": {
+    "title": "Hospital settings",
+    "name": "Hospital name",
+    "address": "Address",
+    "phone": "Phone",
+    "registrationNo": "Registration number",
+    "gstin": "GSTIN (optional)",
+    "logoUrl": "Logo web address (optional)",
+    "billFooter": "Text at the foot of bills",
+    "discounts": "Discount limits",
+    "clerkLimit": "Highest discount a clerk may give (%)",
+    "adminLimit": "Highest discount an admin may give (%)"
+  },
+  "account": {
+    "title": "My account",
+    "currentPassword": "Current password",
+    "newPassword": "New password (8 characters or more)",
+    "change": "Change password",
+    "note": "You will be signed out and asked to sign in again."
+  },
+  "errors": {
+    "UNAUTHENTICATED": "Please sign in again.",
+    "FORBIDDEN": "Your role cannot do this.",
+    "VALIDATION_ERROR": "Please check the fields.",
+    "CONFLICT": "That already exists.",
+    "NOT_FOUND": "Not found.",
+    "RATE_LIMITED": "Too many attempts. Try again in 15 minutes.",
+    "WRONG_PASSWORD": "Current password is wrong.",
+    "CANNOT_CHANGE_SELF": "You cannot change your own role or status here.",
+    "CSV_INVALID": "The CSV has errors. Nothing was imported.",
+    "INVALID_LOGIN": "Wrong mobile number or password.",
+    "INTERNAL": "Something went wrong.",
+    "NETWORK": "Cannot reach the server."
   }
 }

@@ -33,5 +33,31 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 - Four users, as section 9 lists (no doctor). The default demo password is `ClinicBill@123`; set `SEED_PASSWORD` to override it.
 - The seed does nothing if any user already exists.
 
+## Phase 2
+
+### Sign-in and roles
+- Auth.js v5 (still labelled beta, but the version built for the App Router), with a 12-hour session, about one working shift.
+- One table of permissions, `src/lib/auth/permissions.ts`, drives pages, menus and API routes. A test fails if an API route is added without a role test in `api-roles.test.ts`.
+- The user is re-read from the database on every request, so deactivation and role changes apply at once. `users.session_version` (not in section 4) ends old sessions after a password reset or deactivation.
+- Five wrong passwords lock that mobile number for 15 minutes. The count is kept in memory: it clears on restart, and someone on the LAN can lock a colleague out for 15 minutes. On Vercel each instance counts separately.
+- Cookies are httpOnly and SameSite=Lax. They are marked Secure only over HTTPS; plain HTTP on the hospital LAN could not sign in otherwise. Use HTTPS (section 8, optional Caddy) to get Secure cookies.
+- Writes from another origin are refused, so another web app on the same PC cannot use a signed-in session.
+- The Content Security Policy allows inline scripts, which Next.js needs without per-request nonces.
+
+### Users and settings
+- An admin cannot change their own role, status or password on the Users screen, so one active admin always remains. Everyone changes their own password under My account (not in the spec; needed because demo passwords are public).
+- Users are deactivated, never deleted. A mobile number cannot be changed after the user is created.
+- `npm run create-admin` makes the first admin on a real install, because the seed adds sample bills that can never be deleted.
+- Discount limits are stored for clerks and admins. They are enforced when billing arrives in Phase 3.
+- The logo address is stored but not yet shown.
+
+### Rate list
+- Services are deactivated, never deleted.
+- CSV import matches on category plus English name, ignoring capitals. It previews first, imports all rows or none, and removes nothing. A blank `gst` or `active` keeps the current value.
+- CSV is read and written as UTF-8. Cells that a spreadsheet would run as a formula are prefixed with an apostrophe.
+- Categories are free text in one language. The rate board shows Hindi for the six standard categories and shows others as typed.
+- New screens already have English and Hindi. Server messages that carry field or CSV row detail stay in English; Phase 6 reviews translations.
+- Lists are not paginated; the rate list and staff of a small hospital fit on one page.
+
 ## Known issues
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.

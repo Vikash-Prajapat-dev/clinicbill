@@ -1,0 +1,224 @@
+/** Role checks for every API route: who gets through, and who is refused without any write. */
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import bcrypt from "bcryptjs";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ALL_ROLES } from "@/lib/auth/permissions";
+
+const { session, db, writes } = vi.hoisted(() => {
+  const writes = {
+    serviceCreate: vi.fn(),
+    serviceCreateMany: vi.fn(),
+    serviceUpdate: vi.fn(),
+    userCreate: vi.fn(),
+    userUpdate: vi.fn(),
+    hospitalUpdate: vi.fn(),
+    auditCreate: vi.fn(),
+  };
+  const db = {
+    user: { findUnique: vi.fn(), findMany: vi.fn(), create: writes.userCreate, update: writes.userUpdate },
+    service: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: writes.serviceCreate,
+      createMany: writes.serviceCreateMany,
+      update: writes.serviceUpdate,
+    },
+    hospital: { findFirst: vi.fn(), create: vi.fn(), update: writes.hospitalUpdate },
+    auditLog: { create: writes.auditCreate },
+    $transaction: vi.fn(),
+  };
+  return { session: vi.fn(), db, writes };
+});
+
+vi.mock("@/auth", () => ({ auth: session }));
+vi.mock("@/lib/db", () => ({ db }));
+
+import * as account from "./account/password/route";
+import * as services from "./services/route";
+import * as exportRoute from "./services/export/route";
+import * as importRoute from "./services/import/route";
+import * as settings from "./settings/route";
+import * as users from "./users/route";
+
+type Role = (typeof ALL_ROLES)[number];
+type Handler = (request: Request) => Promise<Response>;
+
+const PASSWORD = "Current-pass-1";
+const passwordHash = bcrypt.hashSync(PASSWORD, 4);
+
+const service = {
+  id: "s1",
+  nameEn: "ECG",
+  nameHi: "ईसीजी",
+  category: "Radiology",
+  ratePaise: 20000,
+  gstApplicable: false,
+  active: true,
+};
+const hospital = {
+  name: "Demo",
+  address: "1 Road",
+  phone: "0140",
+  registrationNo: "X/1",
+  gstin: "",
+  logoUrl: "",
+  billFooter: "",
+  discountLimitPercent: { CLERK: 10, ADMIN: 100 },
+};
+const csv = "category,name_en,name_hi,rate\nLaboratory,CBC,सीबीसी,250";
+
+type Case = {
+  route: string;
+  method: "GET" | "POST" | "PATCH";
+  handler: Handler;
+  allowed: readonly Role[];
+  body?: unknown;
+};
+
+const ADMIN_ONLY = ["ADMIN"] as const;
+const CASES: Case[] = [
+  { route: "services", method: "GET", handler: services.GET, allowed: ALL_ROLES },
+  {
+    route: "services",
+    method: "POST",
+    handler: services.POST,
+    allowed: ADMIN_ONLY,
+    body: { nameEn: "CBC", nameHi: "सीबीसी", category: "Laboratory", ratePaise: 25000 },
+  },
+  { route: "services", method: "PATCH", handler: services.PATCH, allowed: ADMIN_ONLY, body: { id: "s1", active: false } },
+  { route: "services/import", method: "POST", handler: importRoute.POST, allowed: ADMIN_ONLY, body: { csv, dryRun: false } },
+  { route: "services/export", method: "GET", handler: exportRoute.GET, allowed: ALL_ROLES },
+  { route: "users", method: "GET", handler: users.GET, allowed: ADMIN_ONLY },
+  {
+    route: "users",
+    method: "POST",
+    handler: users.POST,
+    allowed: ADMIN_ONLY,
+    body: { name: "New", phone: "9000000009", password: "Password-9", role: "CLERK" },
+  },
+  { route: "users", method: "PATCH", handler: users.PATCH, allowed: ADMIN_ONLY, body: { id: "other", active: false } },
+  { route: "settings", method: "GET", handler: settings.GET, allowed: ADMIN_ONLY },
+  { route: "settings", method: "PATCH", handler: settings.PATCH, allowed: ADMIN_ONLY, body: hospital },
+  {
+    route: "account/password",
+    method: "POST",
+    handler: account.POST,
+    allowed: ALL_ROLES,
+    body: { currentPassword: PASSWORD, newPassword: "Another-pass-2" },
+  },
+];
+
+function signedInAs(role: Role, record: { active?: boolean; sessionVersion?: number } = {}) {
+  session.mockResolvedValue({ user: { id: "me", sessionVersion: 0 } });
+  db.user.findUnique.mockResolvedValue({
+    id: "me",
+    name: "Me",
+    role,
+    active: true,
+    sessionVersion: 0,
+    passwordHash,
+    ...record,
+  });
+}
+
+function call({ handler, method, body }: Case, headers: Record<string, string> = {}) {
+  return handler(
+    new Request("http://clinic.local:3003/api/x", {
+      method,
+      headers: { host: "clinic.local:3003", "content-type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }),
+  );
+}
+
+const expectNoWrites = () => {
+  for (const write of Object.values(writes)) expect(write).not.toHaveBeenCalled();
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.$transaction.mockImplementation((work: (tx: typeof db) => unknown) => work(db));
+  db.user.findMany.mockResolvedValue([]);
+  db.service.findMany.mockResolvedValue([service]);
+  db.service.findFirst.mockResolvedValue(null);
+  db.service.findUnique.mockResolvedValue(service);
+  db.hospital.findFirst.mockResolvedValue({ id: "h1", settings: {} });
+  writes.serviceCreate.mockResolvedValue({ ...service, id: "s2" });
+  writes.userCreate.mockResolvedValue({ id: "u2" });
+  writes.userUpdate.mockResolvedValue({ id: "other" });
+  writes.hospitalUpdate.mockResolvedValue({ id: "h1" });
+});
+
+afterAll(() => vi.restoreAllMocks());
+
+describe.each(CASES)("$method /api/$route", (testCase) => {
+  it.each(ALL_ROLES)("%s", async (role) => {
+    signedInAs(role);
+    const response = await call(testCase);
+
+    if (testCase.allowed.includes(role)) {
+      expect(response.status).toBeGreaterThanOrEqual(200);
+      expect(response.status).toBeLessThan(300);
+    } else {
+      expect(response.status).toBe(403);
+      expect(await response.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
+      expectNoWrites();
+    }
+  });
+
+  it.each([
+    ["no session", () => session.mockResolvedValue(null)],
+    ["a deactivated user", () => signedInAs("ADMIN", { active: false })],
+    ["a session ended by a password reset", () => signedInAs("ADMIN", { sessionVersion: 1 })],
+  ])("refuses %s", async (_label, arrange) => {
+    arrange();
+    const response = await call(testCase);
+    expect(response.status).toBe(401);
+    expectNoWrites();
+  });
+
+  it.runIf(testCase.method !== "GET")("refuses a cross-site write", async () => {
+    signedInAs("ADMIN");
+    const response = await call(testCase, { origin: "http://clinic.local:3000" });
+    expect(response.status).toBe(403);
+    expectNoWrites();
+  });
+});
+
+describe("admin safety", () => {
+  it.each([{ role: "CLERK" }, { active: false }, { password: "Password-9" }])(
+    "an admin cannot change their own %o",
+    async (change) => {
+      signedInAs("ADMIN");
+      const response = await call({ route: "users", method: "PATCH", handler: users.PATCH, allowed: ADMIN_ONLY, body: { id: "me", ...change } });
+      expect(response.status).toBe(400);
+      expectNoWrites();
+    },
+  );
+
+  it("never selects password hashes when listing users", async () => {
+    signedInAs("ADMIN");
+    await call({ route: "users", method: "GET", handler: users.GET, allowed: ADMIN_ONLY });
+    expect(db.user.findMany.mock.calls[0]?.[0].select).not.toHaveProperty("passwordHash");
+  });
+});
+
+it("covers every API route and method, so a new one cannot be forgotten", () => {
+  const apiDir = fileURLToPath(new URL(".", import.meta.url));
+  const found = readdirSync(apiDir, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith("route.ts"))
+    .flatMap((file) => {
+      const route = relative(apiDir, join(apiDir, file, "..")).replaceAll("\\", "/");
+      const source = readFileSync(join(apiDir, file), "utf8");
+      return [...source.matchAll(/export (?:const|async function) (GET|POST|PUT|PATCH|DELETE)\b/g)].map(
+        (match) => `${match[1]} ${route}`,
+      );
+    })
+    // Health and sign-in are deliberately public.
+    .filter((entry) => !entry.endsWith(" health") && !entry.endsWith(" auth/[...nextauth]"));
+
+  expect(found.sort()).toEqual(CASES.map((c) => `${c.method} ${c.route}`).sort());
+});
