@@ -14,7 +14,9 @@ const indianGrouping = new Intl.NumberFormat("en-IN");
 
 /** 12345650 -> "₹1,23,456.50" */
 export function formatPaise(paise: number): string {
-  const absolute = Math.abs(assertPaise(paise));
+  // Report totals add up many amounts, so the one-column limit does not apply to display.
+  if (!Number.isSafeInteger(paise)) throw new RangeError(`Not a valid paise amount: ${paise}`);
+  const absolute = Math.abs(paise);
   const remainder = absolute % 100;
   const rupees = (absolute - remainder) / 100;
   const sign = paise < 0 ? "-" : "";

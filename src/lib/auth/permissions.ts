@@ -21,6 +21,10 @@ export const PERMISSIONS = {
   "ipd:manage": ["ADMIN", "CLERK"],
   /** The spec gives refunds to the cashier or accountant. */
   "refunds:create": ["ADMIN", "ACCOUNTS"],
+  /** Collection reports and accountant exports. */
+  "reports:read": ["ADMIN", "ACCOUNTS"],
+  "day:close": ["ADMIN", "ACCOUNTS"],
+  "audit:read": ["ADMIN"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

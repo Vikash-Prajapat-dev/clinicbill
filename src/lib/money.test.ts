@@ -39,3 +39,13 @@ describe("rupeesToPaise", () => {
     expect(paiseToRupeeString(12345605)).toBe("123456.05");
   });
 });
+
+describe("formatPaise on report totals", () => {
+  it("shows a sum larger than one database amount can hold", () => {
+    expect(formatPaise(5_000_000_000)).toBe("₹5,00,00,000.00");
+  });
+
+  it("still rejects fractions of a paisa", () => {
+    expect(() => formatPaise(1.5)).toThrow(RangeError);
+  });
+});

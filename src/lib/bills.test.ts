@@ -154,7 +154,7 @@ describe("cancelling a bill", () => {
     ]);
     expect(db.bill.update).toHaveBeenCalledWith({
       where: { id: "b1" },
-      data: { status: "CANCELLED", cancelReason: "Wrong patient" },
+      data: { status: "CANCELLED", cancelReason: "Wrong patient", cancelledAt: expect.any(Date) },
     });
     expect(auditActions()).toEqual(["BILL_CANCEL"]);
   });

@@ -38,7 +38,7 @@ function parseFlag(value: string): boolean | undefined | null {
 
 // Spreadsheets run cells starting with these as formulas.
 const FORMULA_START = /^[=+\-@\t\r]/;
-const escapeCell = (value: string) => (FORMULA_START.test(value) ? `'${value}` : value);
+export const escapeCell =(value: string) => (FORMULA_START.test(value) ? `'${value}` : value);
 const unescapeCell = (value: string) =>
   value.startsWith("'") && FORMULA_START.test(value.slice(1)) ? value.slice(1) : value;
 

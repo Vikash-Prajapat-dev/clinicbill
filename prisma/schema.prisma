@@ -183,6 +183,7 @@ model Bill {
   totalPaise    Int        @map("total_paise")
   status        BillStatus @default(ACTIVE)
   cancelReason  String?    @map("cancel_reason")
+  cancelledAt   DateTime?  @map("cancelled_at")
   createdById   String     @map("created_by")
   createdAt     DateTime   @default(now()) @map("created_at")
 
@@ -246,6 +247,7 @@ model DayClose {
   expectedCashPaise Int      @map("expected_cash_paise")
   countedCashPaise  Int      @map("counted_cash_paise")
   closedById        String   @map("closed_by")
+  closedAt          DateTime @default(now()) @map("closed_at")
   note              String?
 
   closedBy User @relation(fields: [closedById], references: [id], onDelete: Restrict)

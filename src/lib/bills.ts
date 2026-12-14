@@ -170,7 +170,7 @@ export async function cancelBill(request: Request, user: CurrentUser, id: string
     }
     const refundedPaise = refunds.reduce((sum, r) => sum + r.amountPaise, 0);
 
-    await tx.bill.update({ where: { id }, data: { status: "CANCELLED", cancelReason: reason } });
+    await tx.bill.update({ where: { id }, data: { status: "CANCELLED", cancelReason: reason, cancelledAt: new Date() } });
     await writeAudit(tx, request, {
       actorUserId: user.id,
       action: "BILL_CANCEL",

@@ -105,6 +105,27 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 - Advance receipts and refund slips carry a short reference, not a running number.
 - An admission cannot be cancelled. One made by mistake is closed by discharging it, with an admin's full discount.
 
+## Phase 5
+
+### Reports and closing
+- Money is counted on the day it moved (refunds subtract). Billing by category and doctor is counted on the day the bill was made, live bills only, no interim bills. The two totals differ whenever something is on credit or was an advance.
+- One closing per day, and it is final. A difference between expected and counted cash needs a note. Opening change in the drawer is not tracked.
+- Cash taken after a day is closed is shown on that day's closing as not counted.
+- "Collect" on the Dues screen takes the whole balance; a part payment is taken on the bill.
+
+### Export
+- The Bills CSV has patient names and UHIDs, no mobile numbers. Every export is written to the audit log.
+- The Tally file is a double-entry list (bills, cancellations as credit notes, receipts and refunds) with a ledger per category. It is a CSV for the accountant to map and import; **it has not been tried in Tally**.
+
+### Backups
+- A separate small container runs `pg_dump` and encrypts with GnuPG (AES-256, passphrase from `.env`). A missing or weak passphrase stops backups rather than writing readable patient data.
+
+### Retention
+- Runs a minute after the app starts and every six hours, not at a fixed night hour, because a clinic PC is often off at night.
+- It keeps anyone admitted, owing, owed, or with advance money not yet billed. UHID, age, sex, bills and amounts stay.
+- Reasons typed when cancelling a bill stay in the audit log and may contain a name; the screen cannot stop that.
+- Export or deletion of one patient's data on request (section 8) is not in any phase and is not built.
+
 ## Known issues
 - A React hydration warning (#418) appears now and then in the production build, seen on the running-bill and Bills pages in automated loads (roughly one load in fifty). The pages worked each time. It is not specific to IPD; the cause is not yet known.
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.

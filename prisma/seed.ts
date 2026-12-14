@@ -175,6 +175,7 @@ async function seed(tx: Prisma.TransactionClient, passwordHash: string): Promise
         totalPaise,
         status: cancelled ? "CANCELLED" : "ACTIVE",
         cancelReason: cancelled ? "Entered for the wrong patient (sample)" : null,
+        cancelledAt: cancelled ? createdAt : null,
         createdById: clerk.id,
         createdAt,
         items: { create: items },

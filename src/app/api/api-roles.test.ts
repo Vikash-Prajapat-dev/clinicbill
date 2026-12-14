@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import bcrypt from "bcryptjs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ALL_ROLES } from "@/lib/auth/permissions";
+import { istDate } from "@/lib/billing";
 
 const { session, db, writes } = vi.hoisted(() => {
   const writes = {
@@ -24,14 +25,16 @@ const { session, db, writes } = vi.hoisted(() => {
     admissionUpdate: vi.fn(),
     chargeCreate: vi.fn(),
     chargeUpdateMany: vi.fn(),
+    dayCloseCreate: vi.fn(),
   };
   const db = {
     user: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: writes.userCreate, update: writes.userUpdate },
     patient: { findMany: vi.fn(), findUnique: vi.fn(), create: writes.patientCreate },
-    bill: { findUnique: vi.fn(), create: writes.billCreate, update: writes.billUpdate },
-    payment: { create: writes.paymentCreate, updateMany: writes.paymentUpdateMany },
+    bill: { findUnique: vi.fn(), findMany: vi.fn(), create: writes.billCreate, update: writes.billUpdate },
+    payment: { findMany: vi.fn(), create: writes.paymentCreate, updateMany: writes.paymentUpdateMany },
     admission: { findUnique: vi.fn(), findFirst: vi.fn(), create: writes.admissionCreate, update: writes.admissionUpdate },
     admissionCharge: { create: writes.chargeCreate, updateMany: writes.chargeUpdateMany },
+    dayClose: { findUnique: vi.fn(), create: writes.dayCloseCreate },
     $queryRaw: vi.fn(),
     service: {
       findMany: vi.fn(),
@@ -61,7 +64,11 @@ import * as refundsRoute from "./bills/[id]/refunds/route";
 import * as cancelRoute from "./bills/[id]/cancel/route";
 import * as paymentsRoute from "./bills/[id]/payments/route";
 import * as bills from "./bills/route";
+import * as dayCloseRoute from "./day-close/route";
+import * as billsExportRoute from "./export/bills.csv/route";
+import * as tallyExportRoute from "./export/tally.csv/route";
 import * as patients from "./patients/route";
+import * as collectionRoute from "./reports/collection/route";
 import * as services from "./services/route";
 import * as exportRoute from "./services/export/route";
 import * as importRoute from "./services/import/route";
@@ -118,6 +125,8 @@ const storedBill = (payments: { kind: string; amountPaise: number }[] = []) => (
 
 const ADMIN_ONLY = ["ADMIN"] as const;
 const COUNTER = ["ADMIN", "CLERK"] as const;
+const MONEY = ["ADMIN", "ACCOUNTS"] as const;
+const today = istDate(new Date());
 const billContext = { params: Promise.resolve({ id: "b1" }) };
 const admissionContext = { params: Promise.resolve({ id: "a1" }) };
 const onAdmission =
@@ -231,6 +240,16 @@ const CASES: Case[] = [
     allowed: ["CLERK", "ACCOUNTS"],
     body: { mode: "CASH", amountPaise: 5000 },
   },
+  { route: "reports/collection", method: "GET", handler: collectionRoute.GET, allowed: MONEY, query: `?from=${today}&to=${today}` },
+  { route: "export/bills.csv", method: "GET", handler: billsExportRoute.GET, allowed: MONEY, query: `?from=${today}&to=${today}` },
+  { route: "export/tally.csv", method: "GET", handler: tallyExportRoute.GET, allowed: MONEY, query: `?from=${today}&to=${today}` },
+  {
+    route: "day-close",
+    method: "POST",
+    handler: dayCloseRoute.POST,
+    allowed: MONEY,
+    body: { date: today, expectedCashPaise: 0, countedCashPaise: 0 },
+  },
 ];
 
 function signedInAs(role: Role, record: { active?: boolean; sessionVersion?: number } = {}) {
@@ -274,6 +293,10 @@ beforeEach(() => {
   writes.hospitalUpdate.mockResolvedValue({ id: "h1" });
   db.$queryRaw.mockResolvedValue([{ value: 1 }]);
   db.patient.findMany.mockResolvedValue([]);
+  db.bill.findMany.mockResolvedValue([]);
+  db.payment.findMany.mockResolvedValue([]);
+  db.dayClose.findUnique.mockResolvedValue(null);
+  writes.dayCloseCreate.mockResolvedValue({ id: "d1" });
   db.patient.findUnique.mockResolvedValue({ id: "p1" });
   writes.patientCreate.mockResolvedValue({ id: "p1", uhid: "UH000001" });
   writes.billCreate.mockResolvedValue({ id: "b1", billNo: "CB/2026-27/0001" });
