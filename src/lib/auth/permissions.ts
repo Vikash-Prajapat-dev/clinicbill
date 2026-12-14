@@ -9,6 +9,13 @@ export const PERMISSIONS = {
   "users:manage": ["ADMIN"],
   "settings:manage": ["ADMIN"],
   "account:password": ALL_ROLES,
+  "patients:manage": ["ADMIN", "CLERK"],
+  "bills:read": ["ADMIN", "CLERK", "ACCOUNTS"],
+  "bills:create": ["ADMIN", "CLERK"],
+  /** Clerks are further limited to their own bills on the same day (canCancelBill). */
+  "bills:cancel": ["ADMIN", "CLERK"],
+  /** As the spec's API table has it: admins take money on new bills, not against dues. */
+  "payments:collect": ["CLERK", "ACCOUNTS"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

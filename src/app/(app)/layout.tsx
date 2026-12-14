@@ -9,6 +9,8 @@ import { can, type Permission } from "@/lib/auth/permissions";
 
 const LINKS: { href: string; label: string; permission?: Permission }[] = [
   { href: "/dashboard", label: "dashboard" },
+  { href: "/bills/new", label: "newBill", permission: "bills:create" },
+  { href: "/bills", label: "bills", permission: "bills:read" },
   { href: "/rate-list", label: "rateList", permission: "services:read" },
   { href: "/rate-board", label: "rateBoard", permission: "services:read" },
   { href: "/admin/users", label: "users", permission: "users:manage" },
@@ -52,7 +54,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl p-4">{children}</main>
+      <main className="mx-auto max-w-5xl p-4 print:max-w-none print:p-0">{children}</main>
     </>
   );
 }

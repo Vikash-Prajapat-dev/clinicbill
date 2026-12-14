@@ -59,5 +59,29 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 - New screens already have English and Hindi. Server messages that carry field or CSV row detail stay in English; Phase 6 reviews translations.
 - Lists are not paginated; the rate list and staff of a small hospital fit on one page.
 
+## Phase 3
+
+### Scope
+- The bills list, cancelling and collecting a due are built here, because a billing counter cannot work without them. The separate dues list with one-click collect stays in Phase 5.
+
+### Patients
+- "3 fields" is name, mobile number and age/sex. Sex sits beside age. Address is accepted by the API but not asked on screen.
+- Registering needs a tick that the patient was told what is kept. The notice version and time are stored.
+- Search is by the start of a mobile number or UHID. Several patients may share one number (families).
+
+### Bills and money
+- Prices are always taken from the rate list on the server. If a rate changed while the bill was on screen, saving is refused and the new total shown.
+- A percent discount may have two decimals and rounds half a paisa up. Totals are not rounded to whole rupees.
+- A clerk over their limit needs an admin's mobile number and password on the bill screen. It is checked on the server, the audit log names the admin, and five wrong tries block that clerk's approvals for 15 minutes. The admin limit is the ceiling for everyone.
+- **Cancelling a paid bill records the money as returned**, in the same payment modes, so that cancel and re-issue does not count the same cash twice. The receipt shows the return.
+- A credit bill is a bill with no payment. Part payment is one payment below the total.
+- As in the spec's API table, clerks and accounts collect dues. Admins take money on new bills but not against dues.
+- The doctor on a bill is optional and lists users with the Doctor role.
+
+### Receipts
+- Printed through the browser. The paper size (A4, A5, 80 mm) is remembered on each PC. For 80 mm, the printer driver sets the roll length.
+- A receipt follows the screen language, including the amount in words. Hindi service names are copied onto the bill (`bill_items.name_hi`, not in section 4). Bills made before this show English names.
+- Patient and staff names, the cancel reason and the footer print as typed.
+
 ## Known issues
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.

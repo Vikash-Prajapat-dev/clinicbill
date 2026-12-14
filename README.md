@@ -2,7 +2,7 @@
 
 Free, open-source OPD and IPD billing for small Indian hospitals and clinics. Runs on one PC, with no internet.
 
-**Status:** Phase 2 of 7 (sign-in, roles, users, hospital settings, rate list). There are no billing screens yet. See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md).
+**Status:** Phase 3 of 7 (sign-in, roles, users, hospital settings, rate list, patients, OPD bills, payments and receipts). IPD and reports are not built yet. See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md).
 
 ## Run it
 

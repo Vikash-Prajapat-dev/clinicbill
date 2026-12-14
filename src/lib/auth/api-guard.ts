@@ -15,7 +15,18 @@ function assertSameOrigin(request: Request): void {
   }
 }
 
-/** Every API route (except health and sign-in) is built with this. */
+/** `withRole` for routes under `[id]`. */
+export function withRoleOnId(
+  permission: Permission,
+  handler: (request: Request, user: CurrentUser, id: string) => Promise<Response>,
+) {
+  return async (request: Request, context: { params: Promise<{ id: string }> }): Promise<Response> => {
+    const { id } = await context.params;
+    return withRole(permission, (req, user) => handler(req, user, id))(request);
+  };
+}
+
+/** Every API route (except health and sign-in) is built with this or `withRoleOnId`. */
 export function withRole(
   permission: Permission,
   handler: (request: Request, user: CurrentUser) => Promise<Response>,

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { ALL_ROLES } from "@/lib/auth/permissions";
 
-const phone = z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number");
+export const mobileNumber = z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number");
+const phone = mobileNumber;
 const name = z.string().trim().min(1).max(80);
 
 // bcrypt ignores everything after 72 bytes, so refuse longer passwords.

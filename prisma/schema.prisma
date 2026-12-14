@@ -174,9 +174,11 @@ model BillItem {
   billId      String  @map("bill_id")
   serviceId   String? @map("service_id")
   name        String
+  /// Null only on rows written before Hindi receipts.
+  nameHi      String? @map("name_hi")
   category    String
   ratePaise   Int     @map("rate_paise")
-  qty         Int
+  qty        Int
   amountPaise Int     @map("amount_paise")
 
   bill    Bill     @relation(fields: [billId], references: [id], onDelete: Restrict)

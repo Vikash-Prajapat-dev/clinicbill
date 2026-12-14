@@ -5,12 +5,14 @@ import { useTranslations } from "next-intl";
 export type ApiFailure = { code: string; message: string; details?: unknown };
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
 
-export async function callApi<T>(url: string, method: "POST" | "PATCH", body: unknown): Promise<ApiResult<T>> {
+type Method = "GET" | "POST" | "PATCH";
+
+export async function callApi<T>(url: string, method: Method, body?: unknown): Promise<ApiResult<T>> {
   try {
     const response = await fetch(url, {
       method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = await response.json();
     return response.ok ? { ok: true, data } : { ok: false, error: data.error };

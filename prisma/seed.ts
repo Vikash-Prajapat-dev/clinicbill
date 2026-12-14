@@ -148,6 +148,7 @@ async function seed(tx: Prisma.TransactionClient, passwordHash: string): Promise
     const items = [...chosen.values()].map((service) => ({
       serviceId: service.id,
       name: service.nameEn,
+      nameHi: service.nameHi,
       category: service.category,
       ratePaise: service.ratePaise,
       qty: 1,

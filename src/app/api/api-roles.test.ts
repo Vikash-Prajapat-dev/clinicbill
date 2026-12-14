@@ -15,9 +15,17 @@ const { session, db, writes } = vi.hoisted(() => {
     userUpdate: vi.fn(),
     hospitalUpdate: vi.fn(),
     auditCreate: vi.fn(),
+    patientCreate: vi.fn(),
+    billCreate: vi.fn(),
+    billUpdate: vi.fn(),
+    paymentCreate: vi.fn(),
   };
   const db = {
-    user: { findUnique: vi.fn(), findMany: vi.fn(), create: writes.userCreate, update: writes.userUpdate },
+    user: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: writes.userCreate, update: writes.userUpdate },
+    patient: { findMany: vi.fn(), findUnique: vi.fn(), create: writes.patientCreate },
+    bill: { findUnique: vi.fn(), create: writes.billCreate, update: writes.billUpdate },
+    payment: { create: writes.paymentCreate },
+    $queryRaw: vi.fn(),
     service: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
@@ -37,6 +45,10 @@ vi.mock("@/auth", () => ({ auth: session }));
 vi.mock("@/lib/db", () => ({ db }));
 
 import * as account from "./account/password/route";
+import * as cancelRoute from "./bills/[id]/cancel/route";
+import * as paymentsRoute from "./bills/[id]/payments/route";
+import * as bills from "./bills/route";
+import * as patients from "./patients/route";
 import * as services from "./services/route";
 import * as exportRoute from "./services/export/route";
 import * as importRoute from "./services/import/route";
@@ -76,9 +88,12 @@ type Case = {
   handler: Handler;
   allowed: readonly Role[];
   body?: unknown;
+  query?: string;
 };
 
 const ADMIN_ONLY = ["ADMIN"] as const;
+const COUNTER = ["ADMIN", "CLERK"] as const;
+const billContext = { params: Promise.resolve({ id: "b1" }) };
 const CASES: Case[] = [
   { route: "services", method: "GET", handler: services.GET, allowed: ALL_ROLES },
   {
@@ -109,6 +124,35 @@ const CASES: Case[] = [
     allowed: ALL_ROLES,
     body: { currentPassword: PASSWORD, newPassword: "Another-pass-2" },
   },
+  { route: "patients", method: "GET", handler: patients.GET, allowed: COUNTER, query: "?q=900" },
+  {
+    route: "patients",
+    method: "POST",
+    handler: patients.POST,
+    allowed: COUNTER,
+    body: { name: "Test", phone: "9000000100", age: 30, sex: "FEMALE", consent: true },
+  },
+  {
+    route: "bills",
+    method: "POST",
+    handler: bills.POST,
+    allowed: COUNTER,
+    body: { patientId: "p1", items: [{ serviceId: "s1", qty: 1 }], expectedTotalPaise: 20000 },
+  },
+  {
+    route: "bills/[id]/cancel",
+    method: "POST",
+    handler: (request) => cancelRoute.POST(request, billContext),
+    allowed: COUNTER,
+    body: { reason: "Wrong patient" },
+  },
+  {
+    route: "bills/[id]/payments",
+    method: "POST",
+    handler: (request) => paymentsRoute.POST(request, billContext),
+    allowed: ["CLERK", "ACCOUNTS"],
+    body: { mode: "CASH", amountPaise: 5000 },
+  },
 ];
 
 function signedInAs(role: Role, record: { active?: boolean; sessionVersion?: number } = {}) {
@@ -124,9 +168,9 @@ function signedInAs(role: Role, record: { active?: boolean; sessionVersion?: num
   });
 }
 
-function call({ handler, method, body }: Case, headers: Record<string, string> = {}) {
+function call({ handler, method, body, query = "" }: Case, headers: Record<string, string> = {}) {
   return handler(
-    new Request("http://clinic.local:3003/api/x", {
+    new Request(`http://clinic.local:3003/api/x${query}`, {
       method,
       headers: { host: "clinic.local:3003", "content-type": "application/json", ...headers },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -150,6 +194,20 @@ beforeEach(() => {
   writes.userCreate.mockResolvedValue({ id: "u2" });
   writes.userUpdate.mockResolvedValue({ id: "other" });
   writes.hospitalUpdate.mockResolvedValue({ id: "h1" });
+  db.$queryRaw.mockResolvedValue([{ value: 1 }]);
+  db.patient.findMany.mockResolvedValue([]);
+  db.patient.findUnique.mockResolvedValue({ id: "p1" });
+  writes.patientCreate.mockResolvedValue({ id: "p1", uhid: "UH000001" });
+  writes.billCreate.mockResolvedValue({ id: "b1", billNo: "CB/2026-27/0001" });
+  db.bill.findUnique.mockResolvedValue({
+    id: "b1",
+    billNo: "CB/2026-27/0001",
+    status: "ACTIVE",
+    createdById: "me",
+    createdAt: new Date(),
+    totalPaise: 20000,
+    payments: [],
+  });
 });
 
 afterAll(() => vi.restoreAllMocks());

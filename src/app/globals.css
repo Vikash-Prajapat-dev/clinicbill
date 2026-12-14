@@ -62,3 +62,28 @@
   size: A4;
   margin: 12mm;
 }
+
+/* Receipt widths on screen and paper. The bill page sets the matching @page size. */
+.receipt[data-paper="a4"] {
+  max-width: 186mm;
+  font-size: 14px;
+}
+
+.receipt[data-paper="a5"] {
+  max-width: 132mm;
+  font-size: 12px;
+}
+
+.receipt[data-paper="thermal"] {
+  max-width: 72mm;
+  font-size: 11px;
+}
+
+.receipt[data-paper="thermal"] article {
+  padding: 0;
+  border: 0;
+}
+
+.receipt[data-paper="thermal"] h1 {
+  font-size: 14px;
+}
