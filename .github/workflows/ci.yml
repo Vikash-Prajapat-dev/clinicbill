@@ -29,7 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compose file is valid
-        run: POSTGRES_PASSWORD=ci docker compose config --quiet
+        run: |
+          cp .env.example .env
+          POSTGRES_PASSWORD=ci docker compose config --quiet
       - name: App image
         run: docker build -t clinicbill-app .
       - name: Backup image
