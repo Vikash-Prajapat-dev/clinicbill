@@ -126,6 +126,15 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 - Reasons typed when cancelling a bill stay in the audit log and may contain a name; the screen cannot stop that.
 - Export or deletion of one patient's data on request (section 8) is not in any phase and is not built.
 
+## Phase 7
+
+- End-to-end tests run against their own database (`clinicbill_e2e`, or `E2E_DATABASE_URL`) that is emptied and reseeded every run with `prisma migrate reset`. The script refuses a database whose name does not end in `_e2e`. Prisma asks for the user's consent when an AI agent runs that command; a person running `npm run e2e` is not asked.
+- The tests drive the app in its normal (not demo) mode, with the seed logins, on port 3020 so they never touch a running install on 3003.
+- The tests cover the four journeys the spec names, plus sign-in, role and Hindi checks. They do not test other browsers, phones or printing on real paper.
+- CI runs on every push and pull request. It has not yet run on GitHub: there is no remote.
+- "`docker compose up -d` on a clean machine" is untested here. The image builds and the stack has run on this PC, but not on a machine that has never seen it.
+- The admin guide is written for a non-programmer. It tells a hospital to use `create-admin`, not the seed, for real use.
+
 ## Known issues
 - A React hydration warning (#418) appears now and then in the production build, seen on the running-bill and Bills pages in automated loads (roughly one load in fifty). The pages worked each time. It is not specific to IPD; the cause is not yet known.
 - `npm audit` reports high-severity advisories in `deepmerge-ts` and `effect`, pulled in by the Prisma command-line tool. It only reads this project's own config, never user input. The fix is a major Prisma upgrade; revisit before release.
