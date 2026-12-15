@@ -2,6 +2,8 @@
 
 Free, open-source OPD and IPD billing for small Indian hospitals and clinics. Runs on one PC, with no internet.
 
+**Live demo:** https://clinicbill.vercel.app (sample data, reset every night; do not enter real patient details).
+
 **Status:** Phase 7 of 7 (sign-in, roles, users, hospital settings, rate list, patients, OPD bills, payments and receipts, IPD admissions, advances, interim and final bills, refunds, collection reports, day-end cash closing, dues, CSV and Tally export, audit log, backups, retention, landing page, demo mode, Hindi screens, install as an app, end-to-end tests, CI, admin guide). See [SPEC.md](SPEC.md), [DECISIONS.md](DECISIONS.md) and, for whoever runs it at a hospital, [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 ## Install

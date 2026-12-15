@@ -12,3 +12,4 @@ next-env.d.ts
 *.log
 backups/
 .DS_Store
+.vercel
