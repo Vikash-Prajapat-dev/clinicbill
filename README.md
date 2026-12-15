@@ -2,19 +2,25 @@
 
 Free, open-source OPD and IPD billing for small Indian hospitals and clinics. Runs on one PC, with no internet.
 
-**Status:** Phase 6 of 7 (sign-in, roles, users, hospital settings, rate list, patients, OPD bills, payments and receipts, IPD admissions, advances, interim and final bills, refunds, collection reports, day-end cash closing, dues, CSV and Tally export, audit log, backups, retention, landing page, demo mode, Hindi screens, install as an app). End-to-end tests, CI and the admin guide are not built yet. See [SPEC.md](SPEC.md) and [DECISIONS.md](DECISIONS.md).
+**Status:** Phase 7 of 7 (sign-in, roles, users, hospital settings, rate list, patients, OPD bills, payments and receipts, IPD admissions, advances, interim and final bills, refunds, collection reports, day-end cash closing, dues, CSV and Tally export, audit log, backups, retention, landing page, demo mode, Hindi screens, install as an app, end-to-end tests, CI, admin guide). See [SPEC.md](SPEC.md), [DECISIONS.md](DECISIONS.md) and, for whoever runs it at a hospital, [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
-## Run it
+## Install
 
-Needs Docker Desktop (and internet the first time, to build).
+Needs Docker Desktop (and internet the first time, to build). Three commands:
 
 ```bash
-cp .env.example .env          # then change every "change-me"
-docker compose up -d --build
-docker compose exec app npx prisma db seed    # demo data only
+git clone https://github.com/Vikash-Prajapat-dev/clinicbill.git && cd clinicbill
+cp .env.example .env          # then open .env and change every "change-me"
+docker compose up -d
 ```
 
-Open http://localhost:3003. Health check: http://localhost:3003/api/health.
+Open http://localhost:3003. Health check: http://localhost:3003/api/health. Step-by-step help, with backups and troubleshooting, is in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+
+To look around with invented patients and bills, run this once on a practice install:
+
+```bash
+docker compose exec app npx prisma db seed    # 40 services, 30 patients, 60 bills, 4 logins
+```
 
 For a real hospital, do not seed (sample bills cannot be deleted). Create the first admin instead:
 
@@ -102,6 +108,18 @@ npx prisma migrate deploy
 npm run dev                   # http://localhost:3003 (stop the app container first)
 npm test && npm run typecheck && npm run lint
 ```
+
+### End-to-end tests
+
+Playwright drives a real browser through the main jobs: an OPD bill with print preview and cancelling it, an IPD stay from admission to refund, and the day-end close. They run against their own database, `clinicbill_e2e`, which is **emptied and refilled with demo data every run**. The scripts refuse any database whose name does not end in `_e2e`.
+
+```bash
+docker compose up -d db
+npm run build
+npm run e2e                   # uses clinicbill_e2e on the same PostgreSQL as DATABASE_URL
+```
+
+Set `E2E_DATABASE_URL` to use another PostgreSQL. GitHub Actions runs lint, type check, the tests, the Docker builds and the end-to-end tests on every push ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 ## Licence
 
