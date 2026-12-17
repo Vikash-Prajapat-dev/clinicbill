@@ -5,7 +5,7 @@ import { LanguageToggle } from "@/components/language-toggle";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { amountInWords } from "@/lib/money-words";
-import { ADMIN_GUIDE_URL, CONTACT_EMAIL, GITHUB_URL } from "@/lib/site";
+import { ADMIN_GUIDE_URL, GITHUB_URL } from "@/lib/site";
 
 const RECEIPT = [
   { key: "consultation", paise: 30000 },
@@ -184,9 +184,6 @@ export default async function LandingPage() {
             {t("footer.github")}
           </a>
           <span>{t("footer.licence")}</span>
-          <a href={`mailto:${CONTACT_EMAIL}`} className={link}>
-            {CONTACT_EMAIL}
-          </a>
         </div>
       </footer>
     </div>

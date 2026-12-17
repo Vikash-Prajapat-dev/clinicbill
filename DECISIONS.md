@@ -143,7 +143,7 @@ Where [SPEC.md](SPEC.md) is silent or unclear, the simplest option was chosen an
 
 ### Landing page
 - "Try the live demo" goes to the sign-in page, which on the demo has one-click buttons for each role. On a real install the same button leads to a normal sign-in.
-- The repository address (`src/lib/site.ts`) is assumed from the git user name, and the contact address is a placeholder. The `ADMIN_GUIDE.md` link works once Phase 7 adds the file.
+- The repository address (`src/lib/site.ts`) is assumed from the git user name, and the footer has no contact address (the owner chose not to publish one, overriding the spec's placeholder).
 
 ### Demo mode
 - Visitors share the logins, so users, passwords and hospital settings are locked, there is no sign-in lockout, and no IP address is stored. Visitors can still add patients, bills and rates until the nightly reset.
