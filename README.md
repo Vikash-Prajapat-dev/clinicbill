@@ -6,6 +6,8 @@ Free, open-source OPD and IPD billing for small Indian hospitals and clinics. Ru
 
 **Status:** Phase 7 of 7 (sign-in, roles, users, hospital settings, rate list, patients, OPD bills, payments and receipts, IPD admissions, advances, interim and final bills, refunds, collection reports, day-end cash closing, dues, CSV and Tally export, audit log, backups, retention, landing page, demo mode, Hindi screens, install as an app, end-to-end tests, CI, admin guide). See [SPEC.md](SPEC.md), [DECISIONS.md](DECISIONS.md) and, for whoever runs it at a hospital, [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
+> **Pilot release.** ClinicBill is new and has been tested with sample data only. It has not yet been used in a real hospital, printed on every kind of printer, or reviewed by an accountant or a security expert. If you use it for real billing, run it alongside your paper records for a few weeks, check the totals against your own, and keep backups off the PC. It comes with no warranty (see [LICENSE](LICENSE)). Exporting or deleting one patient's data on request is not built yet. Found a security problem? See [SECURITY.md](SECURITY.md).
+
 ## Install
 
 Needs Docker Desktop (and internet the first time, to build). Three commands:
